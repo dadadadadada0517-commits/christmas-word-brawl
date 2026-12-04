@@ -97,7 +97,10 @@ function drawNum(str,x,y,col,s){s=s||2;const w=str.length*4*s;let ox=Math.round(
     ox+=4*s;}}
 
 // ---------- 狀態 ----------
-let MODE='title',SEL={hero:null,partners:[],diff:'easy'},B=null,lastT=0;
+let MODE='title',SEL={hero:null,partners:[],diff:'easy',mode:'team'},B=null,lastT=0;
+const isDuel=()=>SEL.mode==='duel';
+// 單挑模式：一位英雄對一個怪人，沒有小怪；英雄比較耐打、怪人攻擊變弱
+const DUEL={heroHp:1.3,enAtk:.55};
 const KEYS={};
 
 // ---------- 開場、選角 ----------
@@ -122,15 +125,20 @@ function setupMenus(){
   order.forEach(id=>{const h=heroById(id);const d=document.createElement('div');d.className='rc'+(id==='blue'?' boy':id==='red'?' girl':'');d.dataset.id=id;
     d.innerHTML=`<img src="${portraitURL(h.spr)}"><div class="nm">${h.name}</div>`;
     d.onclick=()=>pickHero(id);grid.appendChild(d);});
-  const wc=document.createElement('div');wc.className='rc';wc.id='witchCard';wc.dataset.id='witch';wc.onclick=()=>{if(!witchUnlocked()){AUDIO.play('wrong');flashInfo('隱藏角色！贏一場比賽就能解鎖喔～');return;}if(SEL.partners.includes('witch')){pickHero('witch');return;}witchTap();};grid.appendChild(wc);
+  const wc=document.createElement('div');wc.className='rc';wc.id='witchCard';wc.dataset.id='witch';wc.onclick=()=>{if(!witchUnlocked()){AUDIO.play('wrong');flashInfo('隱藏角色！贏一場比賽就能解鎖喔～');return;}if(SEL.partners.includes('witch')||(isDuel()&&SEL.hero==='witch')){pickHero('witch');return;}witchTap();};grid.appendChild(wc);
   $('cfYes').onclick=()=>{$('confirm').classList.remove('on');AUDIO.play('summon');if(SEL.partners.length>=2)SEL.partners.shift();SEL.partners.push('witch');refreshSel();flashInfo('豪鬼主任：「哼…好吧，我的老腰就借你們用一次！」');};
   $('cfNo').onclick=()=>{$('confirm').classList.remove('on');AUDIO.play('click');flashInfo('豪鬼主任：「哼，不選我也好，我的腰正好休息。」');};
-  const rnd=document.createElement('div');rnd.className='rc';rnd.innerHTML='<div style="height:68px;display:flex;align-items:center;justify-content:center;font-family:Lilita One;font-size:44px;color:#c8d0ff">?</div><div class="nm">隨機夥伴</div>';
-  rnd.onclick=()=>{const pool=order.filter(x=>x!==SEL.hero&&!SEL.partners.includes(x));if(!SEL.hero)return;while(SEL.partners.length<2&&pool.length)SEL.partners.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);AUDIO.play('click');refreshSel();};
+  const rnd=document.createElement('div');rnd.className='rc';rnd.id='rndCard';rnd.innerHTML='<div style="height:68px;display:flex;align-items:center;justify-content:center;font-family:Lilita One;font-size:44px;color:#c8d0ff">?</div><div class="nm">隨機夥伴</div>';
+  rnd.onclick=()=>{const pool=order.filter(x=>x!==SEL.hero&&!SEL.partners.includes(x));
+    if(isDuel()){const id=pool[Math.floor(Math.random()*pool.length)];SEL.hero=id;SEL.partners=[];refreshSel();pickSay(id,true);return;}
+    if(!SEL.hero)return;while(SEL.partners.length<2&&pool.length)SEL.partners.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);AUDIO.play('click');refreshSel();};
   grid.appendChild(rnd);
   document.querySelectorAll('.dbtn').forEach(b=>b.onclick=()=>{SEL.diff=b.dataset.d;AUDIO.play('click');refreshSel();});
+  // 模式切換：3 VS 3 團體戰／1 VS 1 單挑（換模式就重選角色）
+  document.querySelectorAll('.mbtn').forEach(b=>b.onclick=()=>{if(SEL.mode===b.dataset.m)return;SEL.mode=b.dataset.m;SEL.hero=null;SEL.partners=[];witchTaps=0;AUDIO.play('charge',.5);refreshSel();
+    flashInfo(isDuel()?'單挑模式！選一位英雄，跟怪人一對一決鬥！':'團體戰！選隊長和兩位夥伴，三人一起上！');});
   $('backBtn').onclick=()=>{AUDIO.play('click');show('title');AUDIO.bgm('title');};
-  $('goBtn').onclick=()=>{if(SEL.partners.length<2)return;AUDIO.play('charge');const r=$('ready');r.style.display='block';setTimeout(()=>{r.style.display='none';startVS();},900);};
+  $('goBtn').onclick=()=>{if(!teamReady())return;AUDIO.play('charge');const r=$('ready');r.style.display='block';setTimeout(()=>{r.style.display='none';startVS();},900);};
   $('againBtn').onclick=()=>{AUDIO.play('click');startVS();};
   $('menuBtn').onclick=()=>{AUDIO.play('click');show('select');refreshSel();AUDIO.bgm('select');};
   $('muteBtn').onclick=e=>{e.stopPropagation();AUDIO.setMuted(!AUDIO.muted);$('muteBtn').textContent=AUDIO.muted?'🔇':'🔊';};
@@ -144,8 +152,10 @@ function setupMenus(){
   $('hintBtn').onpointerdown=e=>{e.preventDefault();useHint();};
 }
 // 第一個選男生／女生當隊長，接著選兩位夥伴；再點一次可取消
+const teamReady=()=>!!SEL.hero&&(isDuel()||SEL.partners.length===2);
 function pickHero(id){
   AUDIO.play('click');
+  if(isDuel()){SEL.partners=[];SEL.hero=id===SEL.hero?null:id;refreshSel();if(SEL.hero)pickSay(id,true);return;}
   if(id===SEL.hero){SEL.hero=null;SEL.partners=[];}
   else if(SEL.partners.includes(id))SEL.partners=SEL.partners.filter(x=>x!==id);
   else if(!SEL.hero){if(id==='blue'||id==='red')SEL.hero=id;else{flashInfo('隊長要先選男生（山頂小政）或女生（山頂小薇）喔！');return;}}
@@ -168,7 +178,7 @@ function pickSay(id,lead){
   const L=PICK_LINES[id];if(!L)return;const h=heroById(id);
   const arr=(lead&&L.lead)||L.mate||L.lead;const text=pick(arr);
   const box=$('confirm');$('cfImg').src=portraitURL(h.spr);box.querySelector('.q').textContent=text;
-  box.querySelector('.s').textContent=h.name+(lead?' 成為隊長！':' 加入隊伍！');
+  box.querySelector('.s').textContent=h.name+(isDuel()?' 單挑出戰！':lead?' 成為隊長！':' 加入隊伍！');
   box.querySelector('.bb').style.display='none';box.style.pointerEvents='none';box.style.background='rgba(5,8,24,.35)';box.classList.remove('on');void box.offsetWidth;box.classList.add('on');
   clearTimeout(box._t);box._t=setTimeout(()=>box.classList.remove('on'),1500);
 }
@@ -176,13 +186,14 @@ function pickSay(id,lead){
 const WITCH_TAPS=['我考卷還沒改完…','這題不是教過了？','我計畫還在寫…','我好想吃雞排…','好啦，就幫你吧！'];
 let witchTaps=0;
 function witchTap(){
-  if(!SEL.hero){flashInfo('隊長要先選男生（山頂小政）或女生（山頂小薇）喔！');return;}
+  if(!SEL.hero&&!isDuel()){flashInfo('隊長要先選男生（山頂小政）或女生（山頂小薇）喔！');return;}
   const i=Math.min(witchTaps,WITCH_TAPS.length-1);witchTaps++;
   const box=$('confirm');$('cfImg').src=portraitURL('witch');box.querySelector('.q').textContent=WITCH_TAPS[i];
-  box.querySelector('.s').textContent=i<WITCH_TAPS.length-1?'':'豪鬼主任加入隊伍！';
+  box.querySelector('.s').textContent=i<WITCH_TAPS.length-1?'':isDuel()?'豪鬼主任單挑出戰！':'豪鬼主任加入隊伍！';
   box.querySelector('.bb').style.display='none';box.style.pointerEvents='none';box.style.background='rgba(5,8,24,.35)';box.classList.remove('on');void box.offsetWidth;box.classList.add('on');
   AUDIO.play(i<WITCH_TAPS.length-1?'click':'summon');
   clearTimeout(box._t);box._t=setTimeout(()=>box.classList.remove('on'),i<WITCH_TAPS.length-1?1300:1800);
+  if(i===WITCH_TAPS.length-1&&isDuel()){witchTaps=0;SEL.hero='witch';SEL.partners=[];refreshSel();return;}
   if(i===WITCH_TAPS.length-1){witchTaps=0;if(SEL.partners.length>=2)SEL.partners.shift();SEL.partners.push('witch');refreshSel();}
 }
 function askWitch(){
@@ -193,31 +204,40 @@ function flashInfo(t){const el=$('heroInfo');el.textContent=t;el.style.color='#f
 function refreshSel(){
   document.querySelectorAll('#rosterGrid .rc[data-id]').forEach(c=>{const id=c.dataset.id;c.classList.toggle('lead',id===SEL.hero);c.classList.toggle('pick',SEL.partners.includes(id));
     const old=c.querySelector('.badge');if(old)old.remove();
-    if(id===SEL.hero||SEL.partners.includes(id)){const b=document.createElement('div');b.className='badge'+(id===SEL.hero?'':' p');b.textContent=id===SEL.hero?'隊長':'夥伴'+(SEL.partners.indexOf(id)+1);c.appendChild(b);}});
+    if(id===SEL.hero||SEL.partners.includes(id)){const b=document.createElement('div');b.className='badge'+(id===SEL.hero?'':' p');b.textContent=id===SEL.hero?(isDuel()?'出戰':'隊長'):'夥伴'+(SEL.partners.indexOf(id)+1);c.appendChild(b);}});
   const wc=$('witchCard');if(wc){const un=witchUnlocked();wc.classList.toggle('locked',!un);
     wc.innerHTML=un?`<img src="${portraitURL('witch')}"><div class="nm">豪鬼主任</div><div class="secret">隱藏</div>`:'<div class="lk">🔒</div><div class="nm">？？？</div><div class="secret">贏一場解鎖</div>';
-    if(SEL.partners.includes('witch')){const b=document.createElement('div');b.className='badge p';b.textContent='夥伴'+(SEL.partners.indexOf('witch')+1);wc.appendChild(b);wc.classList.add('pick');}else wc.classList.remove('pick');}
+    if(SEL.partners.includes('witch')){const b=document.createElement('div');b.className='badge p';b.textContent='夥伴'+(SEL.partners.indexOf('witch')+1);wc.appendChild(b);wc.classList.add('pick');}else wc.classList.remove('pick');
+    const wl=isDuel()&&SEL.hero==='witch';wc.classList.toggle('lead',wl);if(wl){const b=document.createElement('div');b.className='badge';b.textContent='出戰';wc.appendChild(b);}}
+  const duel=isDuel();
+  document.querySelectorAll('.mbtn').forEach(b=>b.classList.toggle('sel',b.dataset.m===SEL.mode));
+  $('select').querySelector('.hd').textContent=duel?'選擇單挑英雄':'選擇你的隊伍';
+  $('select').querySelector('.sub').textContent=duel?'1 對 1 單挑！任何英雄都可以上場，選一位跟怪人決鬥！':'先選隊長（男生或女生），再選兩位夥伴。第一個選的就是隊長！';
+  $('p1Panel').querySelector('.lead').textContent=duel?'單挑':'隊長';
+  {const rc=$('rndCard');if(rc)rc.querySelector('.nm').textContent=duel?'隨機英雄':'隨機夥伴';}
   const lead=SEL.hero?heroById(SEL.hero):null;
   $('p1Img').src=lead?portraitURL(lead.spr):'';$('p1Img').style.visibility=lead?'visible':'hidden';
-  $('p1Name').innerHTML=lead?`${lead.name}<span class="tag">${SEL.hero==='blue'?'男生':'女生'}</span>`:'請選隊長';
-  $('p1Desc').textContent=lead?lead.desc:'先點「山頂小政」或「山頂小薇」';
-  const sl=$('p1Slots');sl.innerHTML='';[0,1].forEach(i=>{const id=SEL.partners[i];const d=document.createElement('div');d.className='sl'+(id?' f':'');d.innerHTML=id?`<img src="${portraitURL(heroById(id).spr)}">`:'夥伴'+(i+1);sl.appendChild(d);});
+  const gtag=SEL.hero==='blue'?'男生':SEL.hero==='red'?'女生':duel?'單挑':'';
+  $('p1Name').innerHTML=lead?`${lead.name}${gtag?`<span class="tag">${gtag}</span>`:''}`:(duel?'請選英雄':'請選隊長');
+  $('p1Desc').textContent=lead?lead.desc:(duel?'點任何一位英雄出戰':'先點「山頂小政」或「山頂小薇」');
+  const sl=$('p1Slots');sl.classList.toggle('duel',duel);sl.innerHTML='';[0,1].forEach(i=>{const id=SEL.partners[i];const d=document.createElement('div');d.className='sl'+(id?' f':'');d.innerHTML=id?`<img src="${portraitURL(heroById(id).spr)}">`:'夥伴'+(i+1);sl.appendChild(d);});
   document.querySelectorAll('.dbtn').forEach(b=>b.classList.toggle('sel',b.dataset.d===SEL.diff));
   const d=DIFF[SEL.diff];$('modeDiff').textContent=d.name;$('cpuDiffName').textContent=d.name;
-  $('cpuDesc').innerHTML=`${d.foes} 個怪人＋2 個小怪<br>${d.grade}單字・要答對 ${d.need} 題才能打倒怪人`;
-  $('goBtn').disabled=!(SEL.hero&&SEL.partners.length===2);
-  $('heroInfo').textContent=SEL.hero&&SEL.partners.length===2?'隊伍完成！按「出發！」開始戰鬥':(SEL.hero?`再選 ${2-SEL.partners.length} 位夥伴`:'先選隊長：男生或女生');
+  $('cpuDesc').innerHTML=duel?`1 個怪人・一對一單挑（沒有小怪）<br>${d.grade}單字・要答對 ${d.need} 題才能打倒怪人`:`${d.foes} 個怪人＋2 個小怪<br>${d.grade}單字・要答對 ${d.need} 題才能打倒怪人`;
+  $('goBtn').disabled=!teamReady();
+  $('heroInfo').textContent=duel?(SEL.hero?'準備好了！按「出發！」開始單挑':'點一位英雄出戰'):teamReady()?'隊伍完成！按「出發！」開始戰鬥':(SEL.hero?`再選 ${2-SEL.partners.length} 位夥伴`:'先選隊長：男生或女生');
 }
 function startVS(){
-  show('vs');const team=[SEL.hero,...SEL.partners].map(heroById),n=DIFF[SEL.diff].foes;
-  $('vsLimg').src=portraitURL(team[0].spr);$('vsLnm').textContent=team[0].name+' 隊';
+  const duel=isDuel();
+  show('vs');const team=(duel?[SEL.hero]:[SEL.hero,...SEL.partners]).map(heroById),n=duel?1:DIFF[SEL.diff].foes;
+  $('vsLimg').src=portraitURL(team[0].spr);$('vsLnm').textContent=team[0].name+(duel?'':' 隊');
   const L=$('vsLteam');L.innerHTML='';team.forEach(h=>{const d=document.createElement('div');d.innerHTML=`<img src="${portraitURL(h.spr)}"><span>${h.name}</span>`;L.appendChild(d);});
   $('vsMsg').textContent='電腦正在挑選對手…';$('vsRteam').innerHTML='';
   const pool=ENEMIES.filter(e=>!team.some(h=>h.spr===e.spr)).sort(()=>Math.random()-.5),foes=pool.slice(0,n);
   let k=0;const spin=setInterval(()=>{const e=ENEMIES[k++%ENEMIES.length];$('vsRimg').src=portraitURL(e.spr);$('vsRnm').textContent=e.name;AUDIO.play('click',.4);
     if(k>14){clearInterval(spin);$('vsRimg').src=portraitURL(foes[0].spr);$('vsRnm').textContent=foes.map(f=>f.name).join('・');
-      const R=$('vsRteam');[...foes,{name:'小小犀牛戰鬥員 x2',spr:'minion'}].forEach(f=>{const d=document.createElement('div');d.innerHTML=`<img src="${portraitURL(f.spr)}"><span>${f.name}</span>`;R.appendChild(d);});
-      $('vsMsg').textContent='電腦選擇了：'+foes.map(f=>f.name).join('、')+'！';AUDIO.play('charge');
+      const R=$('vsRteam');[...foes,...(duel?[]:[{name:'小小犀牛戰鬥員 x2',spr:'minion'}])].forEach(f=>{const d=document.createElement('div');d.innerHTML=`<img src="${portraitURL(f.spr)}"><span>${f.name}</span>`;R.appendChild(d);});
+      $('vsMsg').textContent=duel?'一對一單挑：'+team[0].name+' VS '+foes[0].name+'！':'電腦選擇了：'+foes.map(f=>f.name).join('、')+'！';AUDIO.play('charge');
       setTimeout(()=>startMatch(team,foes),1600);}},100);
 }
 
@@ -229,7 +249,7 @@ const battleTrack=()=>B&&B.diff==='hard'?'battle_hard':'battle';
 function startMatch(team,e){
   const D=DIFF[SEL.diff];
   const foes=Array.isArray(e)?e:[e];
-  B={diff:SEL.diff,D,team,heroDef:team[0],enemyDefs:foes,enemyDef:foes[0],round:1,wins:[0,0],results:[],stars:0,combo:0,stats:{ok:0,bad:0,words:new Set()},supCd:{}};
+  B={diff:SEL.diff,D,duel:isDuel(),team,heroDef:team[0],enemyDefs:foes,enemyDef:foes[0],round:1,wins:[0,0],results:[],stars:0,combo:0,stats:{ok:0,bad:0,words:new Set()},supCd:{}};
   show('battle');
   const card=(id,spr,name,who,foe)=>`<div class="card${foe?' foe':''}${who==='隊長'?' lead':''}" id="${id}"><img src="${portraitURL(spr)}"><span class="who">${who}</span><div class="nm">${name}</div><div class="hpb"><i id="${id}b"></i>${foe?Array.from({length:D.need-1},(_,k)=>`<span class="seg" style="left:${(k+1)/D.need*100}%"></span>`).join(''):''}</div><div class="num" id="${id}n"></div></div>`;
   $('leadNm').textContent=team[0].name;$('leadImg').dataset.m='';
@@ -242,14 +262,14 @@ function startMatch(team,e){
 function startRound(){
   const D=B.D;
 
-  const pos=[[112,148],[76,178],[76,118]];
-  B.heroes=B.team.map((d,i)=>{const e=newEnt('hero',Object.assign({},d,{hp:Math.round(d.hp*.75)}),d.spr,pos[i][0],pos[i][1],1,1);e.cd=rnd(.2,.8);e.slot=i;return e;});
+  const pos=B.duel?[[130,154]]:[[112,148],[76,178],[76,118]];
+  B.heroes=B.team.map((d,i)=>{const e=newEnt('hero',Object.assign({},d,{hp:Math.round(d.hp*(B.duel?DUEL.heroHp:.75))}),d.spr,pos[i][0],pos[i][1],1,1);e.cd=rnd(.2,.8);e.slot=i;return e;});
   B.hero=B.heroes[0];
-  const n=B.enemyDefs.length,bpos=n===1?[[372,148]]:n===2?[[364,124],[392,172]]:[[356,116],[402,148],[356,180]];
+  const n=B.enemyDefs.length,bpos=B.duel?[[350,154]]:n===1?[[372,148]]:n===2?[[364,124],[392,172]]:[[356,116],[402,148],[356,180]];
   B.bosses=B.enemyDefs.map((d,i)=>{const ed=Object.assign({},d,{hp:Math.round(d.hp*D.hp)});const b=newEnt('boss',ed,ed.spr,bpos[i][0],bpos[i][1],-1,1.12);b.spc=D.dashEvery+i*1.3;b.cd=1+i*.5;b.slot=i;return b;});
   B.boss=B.bosses[0];
   B.ents=[...B.heroes,...B.bosses];
-  [[440,130],[440,172]].forEach(([x,y])=>{const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',x,y,-1,.95);m.spc=rnd(.5,2);B.ents.push(m);});B.projs=[];B.lasers=[];B.parts=[];B.nums=[];B.sums=[];B.pres=null;
+  (B.duel?[]:[[440,130],[440,172]]).forEach(([x,y])=>{const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',x,y,-1,.95);m.spc=rnd(.5,2);B.ents.push(m);});B.projs=[];B.lasers=[];B.parts=[];B.nums=[];B.sums=[];B.pres=null;
   B.meteors=[];B.need=D.need;B.segDone=0;B.time=ROUND_TIME;B.minT=D.minEvery*.7;B.presT=5;B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
   B.phase='intro';B.phaseT=0;B.input={x:0,y:0,fire:false,melee:false};B.freeze=false;$('cv').classList.remove('lose');$('endCard').classList.remove('on');
   clearBubbles();clearDlg();B.lastWin=null;if(window.VFX)VFX.clear();
@@ -307,7 +327,7 @@ function matchEnd(){
   AUDIO.bgm(win?'victory':'defeat');AUDIO.play(win?'win':'lose');
   $('resTitle').innerHTML=win?'<div class="t3d gold" data-t="勝利！">勝利！</div><div class="t3sub">VICTORY</div>':'<div class="t3d blue" data-t="再接再厲！">再接再厲！</div><div class="t3sub">TRY AGAIN</div>';
   const s=B.stats,tot=s.ok+s.bad,acc=tot?Math.round(s.ok/tot*100):0;
-  $('resBody').innerHTML=`${B.team.map(h=>h.name).join('・')} VS ${B.enemyDefs.map(e=>e.name).join('・')}（${B.D.name}・${B.D.grade}）<br>回合比分 ${B.wins[0]} : ${B.wins[1]}<br>答對 ${s.ok} 題　答錯 ${s.bad} 題　正確率 ${acc}%${newUnlock?'<div style="color:#ffd23f;font-size:22px;margin-top:6px">🔓 隱藏夥伴「豪鬼主任」解鎖了！</div>':''}<div id="resWords">這次學會的單字：${[...s.words].join('、')||'（下次多答幾題吧！）'}</div>`;
+  $('resBody').innerHTML=`${B.team.map(h=>h.name).join('・')} VS ${B.enemyDefs.map(e=>e.name).join('・')}（${B.duel?'1 VS 1 單挑・':''}${B.D.name}・${B.D.grade}）<br>回合比分 ${B.wins[0]} : ${B.wins[1]}<br>答對 ${s.ok} 題　答錯 ${s.bad} 題　正確率 ${acc}%${newUnlock?'<div style="color:#ffd23f;font-size:22px;margin-top:6px">🔓 隱藏夥伴「豪鬼主任」解鎖了！</div>':''}<div id="resWords">這次學會的單字：${[...s.words].join('、')||'（下次多答幾題吧！）'}</div>`;
 }
 
 // ---------- 題目 ----------
@@ -335,7 +355,7 @@ function answer(i){
     q.answered=true;btn.classList.add('good');AUDIO.play('correct');setTimeout(()=>AUDIO.play('star',.5),120);setTimeout(()=>AUDIO.word(o[0]),380);quizFx(true,btn);
     coachSay(B.combo>=2?'cheer':'happy',B.combo>=2?'連續 '+(B.combo+1)+' 題答對！太強了！':pick(['答對了！好棒！','沒錯！就是 '+o[0]+'！','太厲害了！必殺技發射！']),1900);
     B.stats.ok++;B.stats.words.add(o[0]);
-    if(q.tries===0){B.combo++;addStar(1);powerShot(1);if(B.combo%3===0){addStar(1);say(B.hero.def.spr,B.hero.def.name,'連續答對 '+B.combo+' 題！多一顆星！');}else bubble(B.hero,o[0]+'！全隊必殺！');}
+    if(q.tries===0){B.combo++;addStar(1);powerShot(1);if(B.combo%3===0){addStar(1);say(B.hero.def.spr,B.hero.def.name,'連續答對 '+B.combo+' 題！多一顆星！');}else bubble(B.hero,o[0]+(B.duel?'！必殺技！':'！全隊必殺！'));}
     else{powerShot(.5);bubble(B.hero,o[0]+'！記住了！');}
     heroesAlive().forEach(h=>{spawnSparkle(h.x,h.y-30,'#ffe04a',8);const v=Math.round(h.maxhp*(q.tries===0?.1:.05));h.hp=Math.min(h.maxhp,h.hp+v);B.nums.push({x:h.x,y:h.y-40,val:'+'+v,col:'#7dff9a',life:.8});});
     setTimeout(()=>{if(B&&B.q===q)nextQ();},750);
@@ -427,7 +447,7 @@ const nearestHero=e=>{let b=null,d=1e9;heroesAlive().forEach(h=>{const v=Math.ab
 const lowestHero=()=>heroesAlive().sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];
 const scl=e=>e.base*e.size*ds(e.y)*.95;
 const heroAtk=()=>B.atkBuff>0?1.6:1;
-const enAtk=()=>B.D.atk*(B.pres?1.4:1)*[1,.72,.45][B.enemyDefs.length-1];
+const enAtk=()=>B.D.atk*(B.pres?1.4:1)*[1,.72,.45][B.enemyDefs.length-1]*(B.duel?DUEL.enAtk:1);
 
 // ---------- 打擊感 ----------
 function impact(t,w,dir,top,src){
@@ -698,7 +718,7 @@ function update(dt){
     if(B.atkBuff>0)B.atkBuff-=dt;
     // 小兵
     B.minT-=dt*(B.pres?1.6:1);
-    if(B.minT<=0){B.minT=B.D.minEvery*rnd(.8,1.2);
+    if(B.minT<=0&&!B.duel){B.minT=B.D.minEvery*rnd(.8,1.2);
       if(B.ents.filter(e=>e.kind==='minion'&&!e.dead).length<B.D.minMax){
         const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',X1+10,rnd(FY0+4,FY1),-1,.95);m.spc=rnd(.5,2);m.spc=rnd(.5,2);
         B.ents.push(m);AUDIO.play('minion',.5);if(Math.random()<.5)bubble(m,lineFor(m,'enter'),'enemy');}}
@@ -712,7 +732,7 @@ function update(dt){
       if(!p.cast&&p.t<5){p.cast=true;p.anim=0;say('president','怪獸社長','絕招！怪獸流星雨——！');B.flashA=.6;B.flashC='#2a0040';AUDIO.play('president');B.shake=6;
         B.meteors=[];const hs=heroesAlive();for(let i=0;i<14;i++){const h=i%2===0&&hs.length?pick(hs):null;B.meteors.push({x:h?clamp(h.x+rnd(-34,34),X0,X1):rnd(30,450),y:h?clamp(h.y+rnd(-14,14),FY0,FY1):rnd(FY0,FY1),t:.9+i*.13,big:false});}}
       if(p.t<=0&&!p.leaving){p.leaving=true;p.t=99;bubble(p,'今天就到這裡…撤退！','boss');setTimeout(()=>{if(B&&B.pres===p){B.pres=null;if(B.phase==='fight')AUDIO.bgm(battleTrack());}},600);}}
-    else{B.presT-=dt;if(B.presT<=0){B.presT=5;if(Math.random()<B.D.presP){
+    else if(!B.duel){B.presT-=dt;if(B.presT<=0){B.presT=5;if(Math.random()<B.D.presP){
       {const px=rnd(300,440);fx('gate',px,FY0+36,{scale:.7});}
       B.pres={kind:'pres',set:SETS.president,x:rnd(300,440),y:FY0+36,z:0,face:-1,t:8,anim:0,base:1.05,size:1,alpha:0};
       AUDIO.play('president');AUDIO.bgm('boss');say('president','怪獸社長',pick(PRES_LINES));B.flashA=.5;B.flashC='#6a20a0';}}}
