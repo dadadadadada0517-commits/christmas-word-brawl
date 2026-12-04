@@ -13,7 +13,7 @@ canvas.id = 'stage3d'; canvas.style.cssText = 'position:absolute;left:0;top:0;wi
 
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); // 背景不需要抗鋸齒，省顯示卡
   renderer.setPixelRatio(1); renderer.setSize(PW, PH, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 } catch (e) { console.warn('3D 舞台無法使用，改用平面背景', e); }
@@ -24,7 +24,7 @@ const cam = new THREE.PerspectiveCamera(36, PW / PH, 0.1, 200);
 const loader = new THREE.TextureLoader();
 const tex = (url, flip) => {
   const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace;
-  if (renderer) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (renderer) t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   if (flip) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; }
   return t;
 };

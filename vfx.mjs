@@ -37,15 +37,19 @@ const LIB = {
   gold:    [goldenRain, { size: 0.9 }, 'stop', 1.6, 0.5],
   meteor:  [meteorStrike, { size: 0.55 }, 'once', 3, 0.3],
 };
+const SMALL = new Set(['burst', 'hitRed', 'puff', 'dust', 'hitStar', 'ink']);
 const BACK = new Set(['healfield', 'venom', 'gate', 'hole', 'shock', 'gold']);
 
-const canvas = document.createElement('canvas'); canvas.width = W * 2; canvas.height = H * 2;
+// 效能：特效畫布用一半解析度（480x270）畫、再放大顯示，關掉抗鋸齒。
+// 特效大多是柔和的光，看不太出差別，但顯示卡要填的像素只剩 1/4（學校的內建顯示卡才跑得順）。
+const RS = 1;
+const canvas = document.createElement('canvas'); canvas.width = W * RS; canvas.height = H * RS;
 canvas.id = 'vfxLayer'; canvas.style.cssText = 'position:absolute;left:0;top:0;width:960px;height:540px;pointer-events:none';
 { const cv = document.getElementById('cv'); if (cv) cv.insertAdjacentElement('afterend', canvas); }
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
-  renderer.setPixelRatio(1); renderer.setSize(W * 2, H * 2, false);
+  renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1); renderer.setSize(W * RS, H * RS, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor(0x000000, 0);
 } catch (e) { console.warn('WebGL 無法使用，改用內建特效', e); }
@@ -53,6 +57,7 @@ const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-W / U / 2, W / U / 2, H / U / 2, -H / U / 2, 0.1, 200);
 cam.position.set(W / U / 2, -H / U / 2, 60); cam.lookAt(W / U / 2, -H / U / 2, 0);
 const live = [];
+const KEEP = []; // 預熱用的特效副本（保留著色器快取，不 dispose）
 function place(it) {
   let x, y;
   if (it.follow) { x = it.follow.x; y = it.follow.y - (it.follow.z || 0) - (it.followLift || 0); } // 跟隨的物件在繪製時已經換成畫面座標
@@ -64,7 +69,13 @@ if (renderer) window.VFX = {
   ready: true,
   spawn(name, x, y, o = {}) {
     const e = LIB[name]; if (!e) return null;
-    if (live.length >= 36 && !o.force) return null; // 同時太多特效就略過，避免卡頓
+    // 同時太多特效就略過，避免卡頓：小的打擊火花畫面忙的時候先省掉，同一種特效也有上限
+    if (!o.force) {
+      if (live.length >= 16) return null;
+      if (SMALL.has(name) && live.length >= 9) return null;
+      let same = 0; for (const it of live) if (it.name === name) same++;
+      if (same >= (SMALL.has(name) ? 3 : 4)) return null;
+    }
     let fx; try { fx = e[0]({ ...e[1], ...(o.opts || {}) }); } catch (err) { console.warn(name, err); return null; }
     fx.group.rotation.x = o.tilt != null ? o.tilt : e[4];
     if (o.flip) fx.group.rotation.y = Math.PI;
@@ -107,7 +118,10 @@ if (renderer) window.VFX = {
         const fx = LIB[name][0]({ ...LIB[name][1] }); fx.group.position.set(W / U / 2, -H / U / 2, 0); scene.add(fx.group);
         if (fx.setDirection) fx.setDirection(new THREE.Vector3(1, 0, 0), 0);
         for (let k = 0; k < 14; k++) { try { fx.update(0.05); } catch (e) {} if (k === 6) { try { fx.hit ? fx.hit() : fx.stop && fx.stop(); } catch (e) {} } if (k % 3 === 0) renderer.render(scene, cam); }
-        scene.remove(fx.group); try { fx.dispose(); } catch (e) {}
+        // 重要：不要 dispose！Three.js 會在最後一個材質釋放時把編譯好的著色器丟掉，
+        // 下次出招就要重新編譯（每次 20~50ms，偶爾半秒）→ 這就是戰鬥卡頓的主因。
+        // 留一份看不見的副本在記憶體，著色器就會一直留在快取裡。
+        scene.remove(fx.group); KEEP.push(fx);
       } catch (e) {}
       setTimeout(one, 30);
     };
