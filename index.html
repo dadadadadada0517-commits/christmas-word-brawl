@@ -399,7 +399,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  const FILES=[['sprites.js',30],['px_sprites.js',3700],['portraits.js',3],['pxsets.js',5],['lines.js',7],['words.js',3],['audio.js',6],['game.js',100]];
+  const FILES=[['sprites.js',30],['px_sprites.js',1300],['px_sprites2.js',1300],['portraits.js',3],['pxsets.js',5],['lines.js',7],['words.js',3],['audio.js',6],['game.js',100]];
   const TOTAL=FILES.reduce((a,f)=>a+f[1],0)*1.12;let got=0;
   window.LOADER={progress(p){target=Math.max(target,Math.min(100,p));},ready(){target=100;ready=true;}};
   function load(i){
