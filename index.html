@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="聖誕大亂鬥">
+<meta name="theme-color" content="#03050f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-192.png">
 <title>聖誕英語大亂鬥</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -344,6 +351,24 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #ldTip p{margin:0;font-size:min(2.4vw,18px);line-height:1.5;color:#e8ecff}
 #ldTip.fade{opacity:0}
 #ldHint{font-size:min(1.9vw,14px);color:#8890c0;z-index:1}
+/* 加入主畫面．全螢幕（跟小編出擊一樣） */
+#title #startBtn{top:416px}
+#title .foot{bottom:5px;font-size:12px}
+#hsBtn{position:absolute;left:50%;top:460px;transform:translateX(-50%);z-index:5;padding:6px 18px;border-radius:20px;font-size:17px;font-weight:900;white-space:nowrap;color:#2a1600;
+  background:linear-gradient(#fff3a0,#ffd23f);border:3px solid #fff;box-shadow:0 4px 0 #8a4a00,0 0 18px rgba(255,210,63,.6);animation:hsPulse 1.2s ease-in-out infinite}
+#hsBtn small{font-size:12px;font-weight:700;color:#7a3a00;margin-left:6px}
+@keyframes hsPulse{50%{transform:translateX(-50%) scale(1.06);box-shadow:0 4px 0 #8a4a00,0 0 30px rgba(255,210,63,.95)}}
+#title.fs #hsBtn{display:none}
+.ov{display:none;position:fixed;inset:0;background:rgba(3,5,15,.96);color:#f2e8cc;font:700 17px/1.55 'Noto Sans TC',sans-serif;align-items:flex-start;justify-content:center;z-index:120;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px;touch-action:pan-y}
+.ov *{touch-action:pan-y}
+.ov.on{display:flex}
+.ov .box{max-width:620px;width:100%;margin:auto}
+.ov .big{font-size:26px;font-weight:900;color:#ffd23f;text-align:center;margin:0 0 10px}
+.ov .step{background:#10142a;border:3px solid #3a4470;border-radius:12px;padding:10px 14px;margin:8px 0}
+.ov .step b{color:#7dffa0}.ov .step small{display:block;color:#c0c6dc;font-weight:500;font-size:15px;margin-top:3px}
+.ov .num{display:inline-block;width:26px;height:26px;border-radius:50%;background:#7dffa0;color:#05070f;text-align:center;line-height:26px;margin-right:6px;font-size:16px}
+.ov .warn{border-color:#ff4552}.ov .warn b{color:#ff6a72}.ov .warn .num{background:#ff4552;color:#fff}
+.ov .okb{display:block;margin:14px auto 0;font:900 18px 'Noto Sans TC',sans-serif;background:#ffd23f;color:#05070f;border:0;border-radius:10px;padding:10px 24px}
 #rotate{position:fixed;inset:0;background:#0b0d1f;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;font-size:22px;z-index:99;text-align:center;padding:20px}
 @media (orientation:portrait) and (max-width:900px) and (pointer:coarse){#rotate{display:flex}}
 </style>
@@ -425,6 +450,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
     <div id="logo"><div class="deco d1">🔔</div><div class="deco d2">⭐</div><div class="deco d3">🍬</div><div class="l1" data-t="聖誕英語">聖誕英語</div><div class="l2" data-t="大亂鬥">大亂鬥</div><div class="rib">CHRISTMAS WORD BRAWL</div></div>
     <div id="titleRow"><div class="strip" id="titleStrip"></div></div>
     <button id="startBtn">按任意鍵開始　PRESS ANY BUTTON</button>
+    <button id="hsBtn">📲 加入主畫面，全螢幕更好玩！<small>怎麼做？點我</small></button>
     <div class="foot">三位英雄自動戰鬥，你負責答英文題！答對就能放必殺技　｜　電腦可按 1~4 作答、H 提示、Z~B 支援</div>
   </div>
 
@@ -495,7 +521,33 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 
   <button id="muteBtn">🔊</button>
 </div></div>
-<div id="rotate"><div style="font-size:60px">📱↻</div><div>請把手機轉成橫向來玩</div></div>
+<div id="rotate"><div style="font-size:60px">📱↻</div><div>請把手機轉成橫向來玩</div><div style="font-size:15px;color:#aab;margin-top:10px">轉不過來？請先打開手機的「自動旋轉」（解除直向鎖定）</div></div>
+<div id="hs" class="ov"><div class="box">
+<div class="big">📲 加入主畫面，全螢幕更好玩！</div>
+<div class="step"><span class="num">?</span><b>為什麼要加入主畫面？</b><small>從主畫面的圖示打開，就不會有網址列和分頁列，遊戲畫面變大很多、更清楚，按鈕也更好按；而且像 App 一樣，點一下就能玩。</small></div>
+<div class="step"><span class="num">1</span><b>iPhone／iPad（Safari）</b><small>按「分享」按鈕 <b style="color:#7ff3ff">⬆︎</b> → 往下滑，點「<b style="color:#7ff3ff">加入主畫面</b>」→ 右上角按「新增」。</small></div>
+<div class="step"><span class="num">2</span><b>Android（Chrome）</b><small>按右上角「<b style="color:#7ff3ff">⋮</b>」→ 點「<b style="color:#7ff3ff">加到主畫面</b>」或「<b style="color:#7ff3ff">安裝應用程式</b>」→ 新增。</small></div>
+<div class="step"><span class="num">3</span><b>從主畫面打開</b><small>回到手機桌面，找到「聖誕大亂鬥」的山頂小政圖示，點開、手機橫放，就是全螢幕囉！</small></div>
+<div class="step warn" id="hsInapp" style="display:none"><span class="num">!</span><b>你現在是在 LINE／FB／IG 裡開啟</b><small>請先點右上角「⋮」或「…」→「在瀏覽器中開啟」（iPhone 用 Safari，Android 用 Chrome），才能加入主畫面，音樂音效也才會正常。</small></div>
+<button class="okb" id="hsOk">知道了，開始玩！</button>
+</div></div>
+<script>
+// 加入主畫面／全螢幕：從主畫面打開時不顯示提示；在網頁裡打開時，標題畫面有按鈕可以看教學
+(function(){
+  var standalone=navigator.standalone||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
+  var ua=navigator.userAgent||'',inApp=/Line\/|FBAN|FBAV|FB_IAB|FBIOS|Instagram|GSA\/|Messenger|MicroMessenger|KAKAOTALK|Threads|Barcelona/i.test(ua);
+  var hs=document.getElementById('hs'),btn=document.getElementById('hsBtn'),title=document.getElementById('title');
+  if(standalone)title.classList.add('fs');
+  if(inApp)document.getElementById('hsInapp').style.display='block';
+  var open=function(e){e.preventDefault();e.stopPropagation();hs.classList.add('on');};
+  btn.addEventListener('pointerdown',open);btn.addEventListener('click',function(e){e.stopPropagation();});
+  ['pointerdown','touchstart','keydown'].forEach(function(n){hs.addEventListener(n,function(e){e.stopPropagation();},{passive:true});});
+  document.getElementById('hsOk').addEventListener('click',function(e){e.stopPropagation();hs.classList.remove('on');});
+  addEventListener('keydown',function(e){if(hs.classList.contains('on')){e.stopImmediatePropagation();if(e.key==='Escape'||e.key==='Enter')hs.classList.remove('on');}},true);
+  // 手機：第一次觸控就切成全螢幕並鎖定橫向（Android 有效；iPhone 要用加入主畫面）
+  addEventListener('touchstart',function(){try{var d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().then(function(){screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){});}).catch(function(){});}catch(e){}},{once:true,passive:true});
+})();
+</script>
 
 <script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
 <script type="module" src="stage3d.mjs"></script>
