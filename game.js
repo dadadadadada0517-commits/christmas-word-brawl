@@ -573,23 +573,28 @@ function melee(e){
 
 // ---------- 角色個性 AI：到處跑、低血量退後、會閃躲 ----------
 // pref：喜歡保持的距離　roam：亂跑的機率　brave：血量低到多少開始退後　dodge：閃躲機率　wiggle：走位左右晃的幅度
+// style：rush 衝鋒近戰型／back 後排遠攻型（保持距離、被貼近就後退）／skirm 打帶跑型（衝進去打一下再退開）／hound 緊咬型（從側面繞過去，死盯一個人打）
 const PERSONA={
-  blue:    {pref:100,roam:.35,brave:.30,dodge:.55,wiggle:.6,name:'均衡'},
-  red:     {pref:115,roam:.55,brave:.40,dodge:.85,wiggle:.9,name:'靈活'},
-  moon:    {pref:44, roam:.20,brave:.15,dodge:.25,wiggle:.3,name:'坦克'},
-  syringe: {pref:160,roam:.40,brave:.50,dodge:.70,wiggle:.7,name:'狙擊'},
-  mountain:{pref:36, roam:.15,brave:.12,dodge:.20,wiggle:.2,name:'莽撞'},
-  bunny:   {pref:120,roam:.80,brave:.40,dodge:.60,wiggle:1, name:'愛亂跑'},
-  chief:   {pref:105,roam:.30,brave:.30,dodge:.50,wiggle:.5,name:'穩重'},
-  virus:   {pref:120,roam:.45,brave:.25,dodge:.35,wiggle:.7,name:'陰險'},
-  rhino:   {pref:40, roam:.20,brave:.10,dodge:.15,wiggle:.2,name:'暴衝'},
-  typhoon: {pref:140,roam:.70,brave:.30,dodge:.45,wiggle:1, name:'飄忽'},
-  witch:   {pref:130,roam:.50,brave:.35,dodge:.75,wiggle:.8,name:'狡猾'},
-  minion:  {pref:14, roam:.55,brave:0,  dodge:.30,wiggle:.8,name:'亂衝'},
+  blue:     {style:'skirm',pref:95, roam:.25,brave:.30,dodge:.55,wiggle:.5,name:'均衡'},
+  red:      {style:'hound',pref:70, roam:.20,brave:.40,dodge:.85,wiggle:.6,name:'緊咬'},
+  moon:     {style:'rush', pref:30, roam:.10,brave:.15,dodge:.25,wiggle:.2,name:'坦克'},
+  syringe:  {style:'back', pref:175,roam:.15,brave:.50,dodge:.70,wiggle:.4,name:'狙擊'},
+  mountain: {style:'rush', pref:28, roam:.08,brave:.12,dodge:.20,wiggle:.15,name:'莽撞'},
+  bunny:    {style:'skirm',pref:115,roam:.35,brave:.40,dodge:.60,wiggle:.8,name:'愛亂跑'},
+  chief:    {style:'back', pref:140,roam:.15,brave:.30,dodge:.50,wiggle:.3,name:'穩重'},
+  witchHero:{style:'skirm',pref:120,roam:.30,brave:.35,dodge:.75,wiggle:.6,name:'狡猾'},
+  virus:    {style:'hound',pref:110,roam:.25,brave:.25,dodge:.35,wiggle:.5,name:'陰險'},
+  rhino:    {style:'rush', pref:34, roam:.10,brave:.10,dodge:.15,wiggle:.15,name:'暴衝'},
+  typhoon:  {style:'back', pref:150,roam:.40,brave:.30,dodge:.45,wiggle:.8,name:'飄忽'},
+  witch:    {style:'skirm',pref:130,roam:.30,brave:.35,dodge:.75,wiggle:.6,name:'狡猾'},
+  minion:   {style:'rush', pref:14, roam:.30,brave:0,  dodge:.30,wiggle:.6,name:'亂衝'},
 };
-const persona=e=>PERSONA[e.kind==='minion'?'minion':e.def.spr]||PERSONA.blue;
+const persona=e=>PERSONA[e.kind==='minion'?'minion':e.kind==='hero'&&e.def.spr==='witch'?'witchHero':e.def.spr]||PERSONA.blue;
 const RETREAT_LINES={hero:['撐不住了，先退後！','我先躲一下…','掩護我！'],boss:['可惡…先撤退！','哼，等我一下！'],minion:['哇啊，好痛！']};
 function pickTarget(e,foes){
+  // 緊咬型怪人（病毒）專挑血最少的英雄欺負
+  if(e.kind==='boss'&&persona(e).style==='hound'){const weak=foes.filter(o=>o.kind==='hero').sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];
+    if(weak&&weak.hp/weak.maxhp<.6){if(e.tgt!==weak&&!(e.huntSay>performance.now())){e.huntSay=performance.now()+9000;bubble(e,pick(['嘿嘿，'+shortName(weak)+'，你看起來很虛弱喔～','先解決你，'+shortName(weak)+'！','就是你了，最弱的那個！']),'duel enemy',e.pairCol);}e.tgt=weak;return weak;}}
   // 有宿敵就專心打宿敵（被小兵貼身才順手打小兵）
   if(e.rival&&!e.rival.dead&&foes.includes(e.rival)){
     if(e.kind==='hero'){const m=foes.find(o=>o.kind==='minion'&&Math.abs(o.x-e.x)<26&&Math.abs(o.y-e.y)<14);if(m){e.tgt=m;return m;}}
@@ -613,20 +618,35 @@ function brain(e,dt,foes,allies,home,spdMul){
   // 想一想下一步
   e.think-=dt;
   if(e.think<=0){e.think=rnd(.5,1.3);e.orbit=rnd(-1,1)*P.wiggle;
-    if(e.mode!=='retreat'&&Math.random()<P.roam*.45)e.wp={x:rnd(X0+24,X1-24),y:rnd(FY0+8,FY1-6),t:rnd(.8,1.8)};}
+    // 亂跑只在自己這一半、自己那一排附近，不會全部跑到中間擠成一團
+    if(e.mode!=='retreat'&&Math.random()<P.roam*.3){const mid=(X0+X1)/2;e.wp={x:home<0?rnd(X0+24,mid+20):rnd(mid-20,X1-24),y:e.laneY!=null?clamp(e.laneY+rnd(-18,18),FY0+8,FY1-6):rnd(FY0+8,FY1-6),t:rnd(.8,1.6)};}}
   let tx,ty,urgent=false;
   if(e.mode==='retreat'){
     tx=home<0?X0+22:X1-22;ty=clamp(e.y+(e.y-t.y)*.9+rnd(-6,6),FY0+6,FY1-4);
     if(Math.abs(e.x-tx)<30&&e.cd<.3)ty=t.y; // 退到後方還是會找機會開槍
   }else if(e.wp){tx=e.wp.x;ty=e.wp.y;e.wp.t-=dt;if(e.wp.t<=0||Math.hypot(tx-e.x,ty-e.y)<6)e.wp=null;}
   else{
-    const pref=P.pref*(hpR<.5?1.25:1),ang=(e.orbit||0)+Math.sin(e.anim*1.7+e.x*.01)*.35*P.wiggle;
-    tx=t.x-(t.x>=e.x?1:-1)*pref*Math.cos(ang);ty=t.y+pref*Math.sin(ang)*.55;
-    if(e.cd<.35||P.pref<60)ty=t.y; // 快要出手時對準同一排
+    const side=t.x>=e.x?1:-1;let pref=P.pref*(hpR<.5?1.2:1);
+    // 打帶跑：一下衝進去、一下退開
+    if(P.style==='skirm'){e.skT=(e.skT||0)-dt;if(e.skT<=0){e.skIn=!e.skIn;e.skT=e.skIn?rnd(1,1.6):rnd(1.6,2.6);}if(e.skIn)pref=30;}
+    if(P.style==='hound'){ // 緊咬：繞到對手的側面、背後打
+      e.flT=(e.flT||0)-dt;if(e.flT<=0){e.flT=rnd(2.5,4);e.flSide=Math.random()<.5?1:-1;}
+      tx=t.x+(e.flSide||1)*pref*.8;ty=t.y+(e.flSide||1)*12;
+    }else{
+      tx=t.x-side*pref;ty=t.y+Math.sin(e.anim*1.3+e.x*.01)*10*P.wiggle;
+      if(P.style==='back'){if(Math.abs(t.x-e.x)<pref*.7)tx=e.x-side*40; // 被貼近就往後退
+        const mid=(X0+X1)/2;tx=home<0?Math.min(tx,mid-30):Math.max(tx,mid+30);}
+    }
+    // 每組宿敵在自己的那一排對打，三組分開，不會全部擠在中間
+    const duel=e.laneY!=null&&t===e.rival&&t.laneY===e.laneY;
+    if(duel){ty=e.laneY+(P.style==='hound'?(e.flSide||1)*10:Math.sin(e.anim*1.3+e.x*.01)*4*P.wiggle); // 宿敵兩人固定在同一排對打
+      const m=(e.x+t.x)/2;tx+=(e.zoneX-m)*.8;}   // 並且往自己這組的區域（左／中／右）移動
+    else if(e.cd<.35||P.style==='rush')ty=t.y; // 快出手時對準同一排
   }
   // 閃躲飛來的攻擊
-  if(e.dodgeT>0)e.dodgeT-=dt;
-  else{
+  if(e.dodgeCd>0)e.dodgeCd-=dt;
+  if(e.dodgeT>0){e.dodgeT-=dt;if(e.dodgeT<=0)e.dodgeCd=rnd(1,1.8);} // 閃完要等一下才能再閃，不會一直閃個不停
+  else if(!(e.dodgeCd>0)){
     const enemyTeam=e.kind==='hero'?'e':'p';
     for(const p of B.projs){if(p.team!==enemyTeam||p.target)continue;
       const dx=p.x-e.x;if(Math.abs(p.y-e.y)<15&&Math.sign(p.vx)===-Math.sign(dx)&&Math.abs(dx)<110){
@@ -636,11 +656,14 @@ function brain(e,dt,foes,allies,home,spdMul){
     if(e.kind==='hero')B.bosses.forEach(b=>{if(!b.dead&&b.tele>0&&Math.abs(b.y-e.y)<18&&Math.random()<P.dodge*dt*6){e.dodgeT=.45;e.dodgeDir=e.y<(FY0+FY1)/2?1:-1;}});
   }
   if(e.dodgeT>0){tx=e.x;ty=e.y+e.dodgeDir*40;urgent=true;}
+  // 被打退到牆邊時，快速回到自己的位置
+  else if(e.mode!=='retreat'&&(home<0?e.x<X0+40:e.x>X1-40)&&Math.abs(t.x-e.x)>P.pref*.8){e.wp=null;urgent=true;}
   tx=clamp(tx,X0+8,X1-8);ty=clamp(ty,FY0,FY1);
   let mx=tx-e.x,my=ty-e.y;
-  allies.forEach(o=>{if(o===e||o.dead)return;const ox=e.x-o.x,oy=e.y-o.y,d=Math.hypot(ox,oy*1.6);if(d<24&&d>0){mx+=ox/d*28;my+=oy/d*28;}});
+  // 跟其他人保持距離（隊友推得比較開），衝鋒型可以貼近自己的目標
+  B.ents.forEach(o=>{if(o===e||o.dead||(o===t&&P.style==='rush'))return;const ox=e.x-o.x,oy=e.y-o.y,d=Math.hypot(ox,oy*1.6),R=allies.includes(o)?48:26;if(d<R&&d>0){const k=(R-d)/R*45+10;mx+=ox/d*k;my+=oy/d*k;}});
   if(e.slowT>0)e.slowT-=dt;
-  const len=Math.hypot(mx,my),sp=e.def.spd*(spdMul||1)*(urgent?1.8:1)*(e.mode==='retreat'?1.15:1)*(e.slowT>0?.45:1);
+  const len=Math.hypot(mx,my),sp=e.def.spd*(spdMul||1)*(urgent?1.8:1)*(P.style==='rush'?1.2:1)*(e.mode==='retreat'?1.15:1)*(e.slowT>0?.45:1);
   if(len>4){e.vx=mx/len*sp;e.vy=my/len*sp*.75;e.moving=true;}else{e.vx=e.vy=0;e.moving=false;}
   if(Math.abs(t.x-e.x)>4)e.face=t.x>=e.x?1:-1;
   return t;
@@ -663,7 +686,7 @@ function updateHero(e,dt){
   if(e.lockT>0){e.lockT-=dt;e.vx=e.vy=0;e.moving=false;return;}
   if(e.throwT>0){e.throwT-=dt;e.vx=e.vy=0;e.moving=false;if(e.throwT<=0)launchBoulder(e);return;}
   if(e.stunT>0){e.stunT-=dt;e.vx=e.vy=0;e.moving=false;return;}
-  const t=brain(e,dt,enemies(),B.heroes,-1,.85);if(!t)return;
+  const t=brain(e,dt,enemies(),B.heroes,-1,1);if(!t)return;
   const s=scl(e),dx=Math.abs(t.x-e.x),dy=Math.abs(t.y-e.y);
   e.cd-=dt;e.mcd-=dt;
   if(dx<34*s&&dy<14&&e.mcd<=0){melee(e);e.mcd=.75;}
@@ -1093,6 +1116,8 @@ function chatterTick(dt){
   if(!B.duel&&Math.random()<.3&&allyTalk()){B.chatT+=1.2;return;}
   // 六成的時候是宿敵互嗆（宿命對決的組合更常講）；單挑模式也會講
   if(Math.random()<.6){const hs=heroesAlive().filter(h=>h.rival&&!h.rival.dead&&!h.clash);if(hs.length){const fate=hs.filter(h=>h.destined),h=fate.length&&Math.random()<.65?pick(fate):pick(hs);const d=Math.random()<.5?banter(h,h.rival):banter(h.rival,h);B.chatT+=d/1000*.6;return;}}
+  // 偶爾講一句符合自己打法的話（衝鋒、後排、打帶跑、緊咬）
+  if(Math.random()<.25){const c=pick(B.ents.filter(e=>!e.dead&&e.kind!=='minion'&&!e.clash));if(c){const st=persona(c).style,L=STYLE_LINES[st];if(L){bubble(c,pick(L[c.kind==='hero'?'hero':'foe']),c.kind==='hero'?'':'enemy');return;}}}
   const pool=B.ents.filter(e=>!e.dead&&(e.kind!=='minion'||Math.random()<.4));if(!pool.length)return;
   const e=pick(pool),st=teamState(e.kind==='hero'?'hero':'foe');
   // 低血量的角色優先講「快輸」的話
@@ -1125,7 +1150,11 @@ function assignRivals(){
   for(let rank=0;rank<3;rank++)free.forEach(h=>{if(live(h))return;const k=prefOf(h)[rank];if(!k)return;const b=bs.find(b=>lineKey(b)===k&&load.get(b)===0);if(b){h.rival=b;load.set(b,1);}});
   free.forEach(h=>{if(live(h))return;const p=prefOf(h),b=[...bs].sort((x,y)=>load.get(x)-load.get(y)||(p.includes(lineKey(y))-p.includes(lineKey(x))))[0];h.rival=b;load.set(b,load.get(b)+1);});
   hs.forEach(h=>{h.pairCol=PAIR_COL[h.slot%3];h.destined=!!pairTalk(h,h.rival);});
-  bs.forEach((b,i)=>{const mine=hs.filter(h=>h.rival===b).sort((x,y)=>y.destined-x.destined);b.rival=(b.rival&&!b.rival.dead&&b.rival.rival===b)?b.rival:(mine[0]||hs[i%hs.length]);b.pairCol=b.rival.rival===b?b.rival.pairCol:'#ff4d7a';});
+  // 分排：英雄依目前上下位置各分到一排，宿敵跟著對手的那一排
+  // 再分區：三組分別在場地左、中、右打（遠的那排在中間），整個場面散開
+  const ZX=hs.length>=3?[.5,.3,.7]:hs.length===2?[.38,.62]:[.5];
+  hs.slice().sort((a,b)=>a.y-b.y).forEach((h,i)=>{h.laneY=FY0+6+(i+.5)*(FY1-FY0-12)/hs.length;h.zoneX=X0+(X1-X0)*ZX[i];});
+  bs.forEach((b,i)=>{const mine=hs.filter(h=>h.rival===b).sort((x,y)=>y.destined-x.destined);b.rival=(b.rival&&!b.rival.dead&&b.rival.rival===b)?b.rival:(mine[0]||hs[i%hs.length]);b.pairCol=b.rival.rival===b?b.rival.pairCol:'#ff4d7a';b.laneY=b.rival.rival===b?b.rival.laneY:null;b.zoneX=b.rival.rival===b?b.rival.zoneX:null;});
 }
 // 開場對決字卡：誰 VS 誰（宿命對決多一條標籤）
 function duelCut(){
