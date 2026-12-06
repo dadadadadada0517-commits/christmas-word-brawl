@@ -479,8 +479,8 @@ function hurt(t,dmg,fromX,kb,src){
   AUDIO.play(t.kind==='hero'?'hurt':'hit',.6);if(src!=='power'&&Math.random()<.45)fx(t.kind==='hero'?'hitRed':'burst',t.x,ezTop(t,.55),{scale:.7});
   if(t.hp<=0){t.hp=0;setTimeout(assignRivals,0);
     if(t.kind==='minion'){t.dead=true;poof(t.x,t.y);}
-    else if(t.kind==='boss'&&(src==='power'||B.segDone>=B.need)){t.dead=true;poof(t.x,t.y);fx('explode',t.x,ezTop(t));fx('shock',t.x,t.y);fx('ink',t.x,ezTop(t,.6));B.shake=10;say(t.def.spr,t.def.name,pick(['怎…怎麼可能…','可惡，被英文打敗了…','我還會回來的！']));if(!bossesAlive().length)roundEnd(true,'ko');}
-    else if(t.kind==='hero'){t.dead=true;poof(t.x,t.y);say(t.def.spr,t.def.name,'我…我先休息一下…大家加油！');if(!heroesAlive().length)roundEnd(false,'ko');}
+    else if(t.kind==='boss'&&(src==='power'||B.segDone>=B.need)){t.dead=true;poof(t.x,t.y);fx('explode',t.x,ezTop(t));fx('shock',t.x,t.y);fx('ink',t.x,ezTop(t,.6));B.shake=10;say(t.def.spr,t.def.name,koLines(t)||pick(['怎…怎麼可能…','可惡，被英文打敗了…','我還會回來的！']));if(!bossesAlive().length)roundEnd(true,'ko');}
+    else if(t.kind==='hero'){t.dead=true;poof(t.x,t.y);say(t.def.spr,t.def.name,'我…我先休息一下…大家加油！');koLines(t);if(!heroesAlive().length)roundEnd(false,'ko');}
   }
 }
 // 00gamedevs 3D 特效（沒有 WebGL 或沒載入時自動略過）
@@ -1079,9 +1079,11 @@ function teamState(side){ // side: 'hero' or 'foe'，回傳 win / lose / idle
 function chatterTick(dt){
   if(!B||B.phase!=='fight')return;
   B.chatT=(B.chatT==null?2.5:B.chatT)-dt;if(B.chatT>0)return;
-  B.chatT=rnd(2.2,3.6);
-  // 一半的時候是宿敵互嗆
-  if(!B.duel&&Math.random()<.5){const hs=heroesAlive().filter(h=>h.rival&&!h.rival.dead&&!h.clash);if(hs.length){const h=pick(hs);Math.random()<.5?banter(h,h.rival):banter(h.rival,h);B.chatT+=1;return;}}
+  B.chatT=rnd(1.8,3);
+  // 隊友快撐不住時互相打氣
+  if(!B.duel&&Math.random()<.3&&allyTalk()){B.chatT+=1.2;return;}
+  // 六成的時候是宿敵互嗆（宿命對決的組合更常講）；單挑模式也會講
+  if(Math.random()<.6){const hs=heroesAlive().filter(h=>h.rival&&!h.rival.dead&&!h.clash);if(hs.length){const fate=hs.filter(h=>h.destined),h=fate.length&&Math.random()<.65?pick(fate):pick(hs);const d=Math.random()<.5?banter(h,h.rival):banter(h.rival,h);B.chatT+=d/1000*.6;return;}}
   const pool=B.ents.filter(e=>!e.dead&&(e.kind!=='minion'||Math.random()<.4));if(!pool.length)return;
   const e=pick(pool),st=teamState(e.kind==='hero'?'hero':'foe');
   // 低血量的角色優先講「快輸」的話
@@ -1099,30 +1101,73 @@ function tauntLine(e,o){const own=LINES[lineKey(e)]&&LINES[lineKey(e)].taunt,sid
   return pick(own&&Math.random()<.6?own:GEN_TAUNT[side]).replace('{t}',shortName(o));}
 function replyLine(e){const own=LINES[lineKey(e)]&&LINES[lineKey(e)].reply;return pick(own&&Math.random()<.6?own:GEN_REPLY[e.kind==='hero'?'hero':'foe']);}
 // 分配宿敵：英雄依序對到怪人，怪人也回頭盯住自己的宿敵
+// 宿命對決資料（lines.js 的 RIVAL_PREF / RIVAL_TALK）
+const prefOf=h=>(typeof RIVAL_PREF!=='undefined'&&RIVAL_PREF[lineKey(h)])||[];
+function pairTalk(a,b){if(!a||!b||typeof RIVAL_TALK==='undefined')return null;const h=a.kind==='hero'?a:b,f=h===a?b:a;if(h.kind!=='hero'||f.kind!=='boss')return null;return RIVAL_TALK[lineKey(h)+'>'+lineKey(f)]||null;}
+// 同一組不重複：把這組對話洗牌後輪流講
+const nextTalk=T=>{if(!T._q||!T._q.length){T._q=[...T.talk].sort(()=>Math.random()-.5);if(T._q[0]===T._last&&T._q.length>1)T._q.push(T._q.shift());}return T._last=T._q.shift();};
+const bcls=e=>'duel '+(e.kind==='hero'?'':'enemy');
 function assignRivals(){
   if(!B)return;const hs=heroesAlive(),bs=bossesAlive();if(!hs.length||!bs.length)return;
-  hs.forEach((h,i)=>{if(!h.rival||h.rival.dead)h.rival=bs[i%bs.length];h.pairCol=PAIR_COL[h.slot%3];});
-  bs.forEach((b,i)=>{const mine=hs.filter(h=>h.rival===b);b.rival=(b.rival&&!b.rival.dead&&b.rival.rival===b)?b.rival:(mine[0]||hs[i%hs.length]);b.pairCol=b.rival.rival===b?b.rival.pairCol:'#ff4d7a';});
+  const live=h=>h.rival&&!h.rival.dead,load=new Map(bs.map(b=>[b,0]));
+  hs.forEach(h=>{if(live(h))load.set(h.rival,load.get(h.rival)+1);});
+  // 先讓「有宿敵」的英雄挑：死對頭越專一的越先挑（針筒只認病毒，所以先於小政）
+  const free=hs.filter(h=>!live(h)).sort((x,y)=>(prefOf(x).length||9)-(prefOf(y).length||9));
+  for(let rank=0;rank<3;rank++)free.forEach(h=>{if(live(h))return;const k=prefOf(h)[rank];if(!k)return;const b=bs.find(b=>lineKey(b)===k&&load.get(b)===0);if(b){h.rival=b;load.set(b,1);}});
+  free.forEach(h=>{if(live(h))return;const p=prefOf(h),b=[...bs].sort((x,y)=>load.get(x)-load.get(y)||(p.includes(lineKey(y))-p.includes(lineKey(x))))[0];h.rival=b;load.set(b,load.get(b)+1);});
+  hs.forEach(h=>{h.pairCol=PAIR_COL[h.slot%3];h.destined=!!pairTalk(h,h.rival);});
+  bs.forEach((b,i)=>{const mine=hs.filter(h=>h.rival===b).sort((x,y)=>y.destined-x.destined);b.rival=(b.rival&&!b.rival.dead&&b.rival.rival===b)?b.rival:(mine[0]||hs[i%hs.length]);b.pairCol=b.rival.rival===b?b.rival.pairCol:'#ff4d7a';});
 }
-// 開場對決字卡：誰 VS 誰
+// 開場對決字卡：誰 VS 誰（宿命對決多一條標籤）
 function duelCut(){
   const el=$('duelCut');if(!el||!B)return;
-  el.innerHTML=heroesAlive().map(h=>{const r=h.rival;if(!r)return'';return `<div class="row" style="--c:${h.pairCol}"><img src="${portraitURL(h.def.spr)}"><b>${h.def.name}</b><i>VS</i><b class="f">${r.def.name}</b><img src="${portraitURL(r.def.spr)}"></div>`;}).join('');
-  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2300);
+  el.innerHTML=heroesAlive().map(h=>{const r=h.rival;if(!r)return'';const T=pairTalk(h,r);return `<div class="row${T?' fate':''}" style="--c:${h.pairCol}"><img src="${portraitURL(h.def.spr)}"><b>${h.def.name}</b><i>VS</i><b class="f">${r.def.name}</b><img src="${portraitURL(r.def.spr)}">${T?`<em>宿命對決・${T.tag}</em>`:''}</div>`;}).join('');
+  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600);
+  // 字卡演完，宿命對決的一組先開口
+  setTimeout(()=>{if(!B||B.phase==='over')return;const h=heroesAlive().find(h=>h.destined&&h.rival&&!h.rival.dead);if(h)talkSeq(h,h.rival,nextTalk(pairTalk(h,h.rival)));},B.duel?1200:2700);
 }
-// 互嗆：一個先嗆，對手隔一下回嘴
+// 依序講一段對話：seq=[['h','…'],['f','…'],…]
+function talkSeq(a,b,seq){
+  const h=a.kind==='hero'?a:b,f=h===a?b:a,gap=1250;
+  seq.forEach(([w,t],i)=>setTimeout(()=>{const e=w==='h'?h:f;if(B&&(B.phase==='fight'||B.phase==='intro')&&!e.dead&&!(w==='h'?f:h).dead)bubble(e,t,bcls(e),e.pairCol||h.pairCol);},i*gap));
+  return seq.length*gap;
+}
+// 互嗆：宿命對決講專屬對話，其他人一個先嗆、對手回嘴，有時再補一句
 function banter(a,b){
-  if(!a||!b||a.dead||b.dead)return;
-  bubble(a,tauntLine(a,b),'duel '+(a.kind==='hero'?'':'enemy'),a.pairCol);
-  setTimeout(()=>{if(B&&B.phase==='fight'&&!b.dead)bubble(b,replyLine(b),'duel '+(b.kind==='hero'?'':'enemy'),b.pairCol);},1000);
+  if(!a||!b||a.dead||b.dead)return 0;
+  const T=pairTalk(a,b);if(T&&Math.random()<.75)return talkSeq(a,b,nextTalk(T));
+  bubble(a,tauntLine(a,b),bcls(a),a.pairCol);
+  setTimeout(()=>{if(B&&B.phase==='fight'&&!b.dead)bubble(b,replyLine(b),bcls(b),b.pairCol);},1150);
+  if(Math.random()<.4&&typeof FOLLOW!=='undefined')setTimeout(()=>{if(B&&B.phase==='fight'&&!a.dead&&!b.dead)bubble(a,pick(FOLLOW[a.kind==='hero'?'hero':'foe']),bcls(a),a.pairCol);},2300);
+  return 2400;
+}
+// 打倒對手／被打倒時的台詞
+function koLines(dead){
+  if(!B||typeof KO_LINES==='undefined')return;
+  const r=dead.rival&&!dead.rival.dead?dead.rival:B.ents.find(e=>!e.dead&&e.rival===dead&&e.kind!=='minion');
+  if(dead.kind==='boss'){const T=r&&pairTalk(r,dead);if(r)setTimeout(()=>{if(B&&!r.dead)bubble(r,T?T.ko.h:pick(KO_LINES.hero),bcls(r),r.pairCol);},700);return T?T.ko.f:null;}
+  if(dead.kind==='hero'){
+    if(r&&r.kind==='boss')setTimeout(()=>{if(B&&B.phase==='fight'&&!r.dead)bubble(r,pick(KO_LINES.foe),bcls(r),r.pairCol);},600);
+    const mate=heroesAlive()[0];if(mate&&ALLY_LINES.avenge)setTimeout(()=>{if(B&&B.phase==='fight'&&!mate.dead)bubble(mate,pick(ALLY_LINES.avenge).replace('{t}',shortName(dead)),bcls(mate),mate.pairCol);},1700);
+  }
+  return null;
+}
+// 隊友受傷時互相打氣
+function allyTalk(){
+  const hs=heroesAlive();if(hs.length<2||typeof ALLY_LINES==='undefined')return false;
+  const now=performance.now()/1000,hurtOne=hs.filter(h=>h.hp/h.maxhp<.45&&!(h.helpedT>now)).sort((x,y)=>x.hp/x.maxhp-y.hp/y.maxhp)[0];if(!hurtOne)return false;
+  const helper=pick(hs.filter(h=>h!==hurtOne));hurtOne.helpedT=now+14;
+  bubble(helper,pick(ALLY_LINES.help).replace('{t}',shortName(hurtOne)),'duel',helper.pairCol);
+  setTimeout(()=>{if(B&&B.phase==='fight'&&!hurtOne.dead)bubble(hurtOne,pick(ALLY_LINES.thanks),'duel',hurtOne.pairCol);},1150);
+  return true;
 }
 // 正面激突：兩人衝向對方，互打三下，再一起被彈開
 function startClash(){
   const pairs=heroesAlive().filter(h=>h.rival&&!h.rival.dead&&h.rival.rival===h&&!h.lockT&&!h.throwT&&!(h.stunT>0)&&!h.rival.dash&&!(h.rival.tele>0)&&h.rival.hurtT<=0);
   if(!pairs.length)return false;
-  const a=pick(pairs),b=a.rival,mx=clamp((a.x+b.x)/2,X0+40,X1-40),my=clamp((a.y+b.y)/2,FY0+6,FY1-4);
+  const fate=pairs.filter(h=>h.destined),a=fate.length&&Math.random()<.7?pick(fate):pick(pairs),b=a.rival,mx=clamp((a.x+b.x)/2,X0+40,X1-40),my=clamp((a.y+b.y)/2,FY0+6,FY1-4);
   const C={a,b,t:0,mx,my,hit:0};a.clash=C;b.clash=C;
-  bubble(a,tauntLine(a,b),'duel',a.pairCol);AUDIO.play('charge',.5);
+  const T=pairTalk(a,b);if(T){const s=nextTalk(T)[0],e=s[0]==='h'?a:b;bubble(e,s[1],bcls(e),a.pairCol);}else bubble(a,tauntLine(a,b),'duel',a.pairCol);AUDIO.play('charge',.5);
   return true;
 }
 function clashStep(e,dt){
@@ -1159,7 +1204,9 @@ function clashStep(e,dt){
 function clashFx(C,text){
   const p=PROJ(C.mx,C.my),sx=p.x*2,sy=(p.y-22)*2;
   const sp=$('speedFx');if(sp){sp.style.setProperty('--x',sx+'px');sp.style.setProperty('--y',sy+'px');sp.classList.remove('on');void sp.offsetWidth;sp.classList.add('on');}
-  const t=document.createElement('div');t.className='clashTxt';t.textContent=text;t.style.left=sx+'px';t.style.top=(sy-40)+'px';$('battle').appendChild(t);setTimeout(()=>t.remove(),900);
+  const t=document.createElement('div');t.className='clashTxt';
+  t.innerHTML='<div class="burst"></div>'+[...text].map(c=>`<span data-t="${c}"${/[！!]/.test(c)?' class="ex"':''}><i>${c}</i></span>`).join('');
+  t.style.left=clamp(sx,170,790)+'px';t.style.top=clamp(sy-50,120,330)+'px';$('battle').appendChild(t);setTimeout(()=>t.remove(),1000);
 }
 // 整個畫面震動（點按、答題、激突）
 function stageShake(k){const s=$('stage');if(!s)return;s.classList.remove('tsS','tsM','tsL','tsX');void s.offsetWidth;s.classList.add('ts'+k);clearTimeout(s._ts);s._ts=setTimeout(()=>s.classList.remove('ts'+k),500);}
@@ -1224,7 +1271,8 @@ function cutIn(word){
 }
 function enterLines(){
   const all=[...B.heroes,...B.bosses];
-  all.forEach((e,i)=>setTimeout(()=>{if(B&&!e.dead){const t=lineFor(e,'enter');if(t)bubble(e,t,e.kind==='hero'?'':'boss');}},250+i*420));
+  const d0=B.duel?250:2300; // 先讓開場對決字卡演完，再講出場台詞
+  all.forEach((e,i)=>setTimeout(()=>{if(B&&!e.dead){const t=lineFor(e,'enter');if(t)bubble(e,t,e.kind==='hero'?'':'boss');}},d0+i*420));
 }
 
 // ---------- HUD ----------
