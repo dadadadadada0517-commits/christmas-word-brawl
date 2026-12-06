@@ -54,17 +54,21 @@ const AUDIO={
   word(w){
     if(this.muted)return;
     const f='word_'+w.toLowerCase().replace(/\s+/g,'_')+'.mp3';
-    const a=new Audio(f);let done=false;
+    // 已經知道沒有音檔的單字，就直接用瀏覽器語音，不再每次去伺服器要檔案（省網路、省等待）
+    const miss=this._miss||(this._miss=new Set());
+    const a=miss.has(f)?null:new Audio(f);let done=false;
     // 唸單字時把背景音樂壓低，唸完再恢復，讓單字聽得清楚
     const duck=()=>{if(this.cur){this.cur.volume=0.08;}clearTimeout(this._duckT);};
     const undo=()=>{clearTimeout(this._duckT);this._duckT=setTimeout(()=>{if(this.cur)this.cur.volume=0.45;},250);};
-    a.oncanplaythrough=()=>{if(done)return;done=true;a.volume=1;duck();a.onended=undo;
+    if(a)a.oncanplaythrough=()=>{if(done)return;done=true;a.volume=1;duck();a.onended=undo;
       // 用 Web Audio 放大 2 倍
       try{if(this.ctx){const src=this.ctx.createMediaElementSource(a),g=this.ctx.createGain();g.gain.value=2;src.connect(g).connect(this.ctx.destination);}}catch(e){}
       a.play().catch(undo);};
-    a.onerror=()=>{if(done)return;done=true;
+    const speak=()=>{if(done)return;done=true;if(a)miss.add(f);
       try{if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=0.85;u.pitch=1.05;u.volume=1;const v=this.bestVoice();if(v)u.voice=v;
         u.onstart=duck;u.onend=undo;u.onerror=undo;speechSynthesis.cancel();duck();this._duckT=setTimeout(undo,3000);speechSynthesis.speak(u);}catch(e){undo();}};
+    if(!a){speak();return;}
+    a.onerror=speak;
   },
   // 挑最自然的英文人聲：Edge 的 Natural（神經網路）聲音 > Google > 其他
   bestVoice(){

@@ -23,7 +23,7 @@ scene.fog = new THREE.Fog(0x1a2050, 34, 70);
 const cam = new THREE.PerspectiveCamera(36, PW / PH, 0.1, 200);
 const loader = new THREE.TextureLoader();
 const tex = (url, flip) => {
-  const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace;
+  const t = loader.load(url, () => { if (window.STAGE3D) window.STAGE3D._drawn = false; }); t.colorSpace = THREE.SRGBColorSpace;
   if (renderer) t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   if (flip) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; }
   return t;
@@ -72,6 +72,15 @@ window.STAGE3D = renderer ? {
     v.set((x - 240) / WS, 0, (y - ZC) / ZS).project(cam);
     return { x: (v.x + 1) / 2 * 480, y: (1 - v.y) / 2 * 270 };
   },
-  render(t, on) { placeCam(t, on); canvas.style.display = on ? 'block' : 'none'; if (on) renderer.render(scene, cam); },
+  // 效能：低特效模式下攝影機不轉，背景畫一次就好，不用每一幀重畫；一般模式攝影機有在動才重畫
+  render(t, on) {
+    const still = !!window.LOWFX;
+    placeCam(t, on && !still);
+    const disp = on ? 'block' : 'none'; if (canvas.style.display !== disp) { canvas.style.display = disp; this._drawn = false; }
+    if (!on) return;
+    const key = cam.position.x.toFixed(3) + ',' + cam.position.y.toFixed(3) + ',' + cam.position.z.toFixed(3);
+    if (this._drawn && key === this._key) return;
+    this._key = key; this._drawn = true; renderer.render(scene, cam);
+  },
   get angle() { return th; },
 } : null;

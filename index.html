@@ -526,6 +526,15 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 /* 求救提示按鈕 */
 #hintBtn{border-radius:10px!important;background:linear-gradient(#3a8ae0,#1a4aa0)!important}
 #hintBtn:not(.nudge):not(.m-urge){box-shadow:0 0 0 2px #bfe6ff,0 3px 0 #050818!important}
+/* 2026-12-07b：中文題目、英文選項都不斷行（程式 fitText 會自動縮到剛好放得下）；年級標籤移到題目卡上緣，讓出空間給中文 */
+#qText .zh{white-space:nowrap;flex:1 1 auto;min-width:0;letter-spacing:1px}
+#qText .lv{position:absolute;right:8px;top:-9px;font-size:10px!important;padding:0 8px!important;line-height:15px}
+.opt{white-space:nowrap}
+/* 困難（4 個選項）：排成 2x2，按鈕變寬，英文字可以放大 */
+#battle.q4 #quiz{height:170px}
+#battle.q4 #qText{top:12px;height:46px}
+#battle.q4 #opts{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;height:98px;gap:9px 12px;bottom:12px}
+#battle.q4 #coachTalk{bottom:186px}
 </style>
 </head>
 <body>
@@ -579,7 +588,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261207-rule'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
+  window.BUILD='20261207-perf'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
   // 自動更新：手機或「加入主畫面」常常留著舊版網頁。開啟時偷偷問一下伺服器最新版本，不一樣就自動重新載入新版
   try{if(location.protocol.startsWith('http'))fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
     if(v&&v!==window.BUILD&&!sessionStorage.getItem('xwb_upd_'+v)){sessionStorage.setItem('xwb_upd_'+v,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v));}}).catch(()=>{});}catch(e){}

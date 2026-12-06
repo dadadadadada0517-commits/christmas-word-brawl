@@ -352,12 +352,20 @@ function nextQ(){
   const qt=$('qText');
   qt.innerHTML=(w[2]?`<span class="emo">${w[2]}</span>`:'')+`<span class="zh">${w[1]}</span><span class="lv">${B.D.grade}｜選出正確的英文</span>`;
   const box=$('opts');box.innerHTML='';[qt,box].forEach(el=>{el.classList.remove('qin');void el.offsetWidth;el.classList.add('qin');});
+  // 4 個選項（困難）排成 2x2，每個按鈕比較寬、字比較大
+  $('battle').classList.toggle('q4',n>3);
   opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML='<span class="k">'+(i+1)+'</span>'+o[0];
-    b.style.fontSize=(o[0].length>11?17:o[0].length>8?20:n>3?23:27)+'px';
     b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();answer(i);};box.appendChild(b);});
-  // 字太長塞不進按鈕就自動縮小字體
-  [...box.children].forEach(b=>{let f=parseFloat(b.style.fontSize);while(b.scrollWidth>b.clientWidth+1&&f>12){f--;b.style.fontSize=f+'px';}});
+  // 字自動縮到剛好一行放得下（中文題目最大 36px、英文選項最大 30px），不會斷行、不會被擋住
+  const zh=qt.querySelector('.zh');if(zh)fitText(zh,36,18,w[2]?0:36);
+  [...box.children].forEach(b=>fitText(b,n>3?30:28,13));
   $('combo').textContent=B.combo>=2?'連續答對 x'+B.combo:'';
+}
+// 把文字包進 span 量實際寬度（置中的文字往兩邊溢出時 scrollWidth 量不到），超過就一點一點縮小字
+function fitText(el,max,min,extra){
+  let t=el.querySelector(':scope>.ft');if(!t){t=document.createElement('span');t.className='ft';[...el.childNodes].forEach(n=>{if(n.nodeType===3)t.appendChild(n);});el.appendChild(t);}
+  const cs=getComputedStyle(el),avail=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(extra||0)-2;
+  let s=max;el.style.fontSize=s+'px';while(s>min&&t.offsetWidth>avail){s-=1;el.style.fontSize=s+'px';}
 }
 function answer(i){
   const q=B.q;if(!q||q.answered||q.lock>0)return;
@@ -1369,26 +1377,30 @@ function enterLines(){
 }
 
 // ---------- HUD ----------
+// 效能：畫面上的文字、血條只有「數值真的變了」才去改，避免每一幀都重排版（手機 LAG 的來源之一）
+function setT(el,v){if(el&&el._v!==v){el._v=v;el.textContent=v;}}
+function setH(el,v){if(el&&el._v!==v){el._v=v;el.innerHTML=v;}}
+function setS(el,k,v){if(el&&el['_s'+k]!==v){el['_s'+k]=v;el.style[k]=v;}}
 function hud(){
   if(!B||MODE!=='battle')return;
-  const setCard=(id,e)=>{const bar=$(id+'b');if(!bar)return;bar.style.width=(Math.max(0,e.hp)/e.maxhp*100)+'%';$(id+'n').textContent=e.dead?'K.O.':Math.ceil(e.hp)+' / '+e.maxhp;$(id).classList.toggle('ko',e.dead);};
+  const setCard=(id,e)=>{const bar=$(id+'b');if(!bar)return;setS(bar,'width',(Math.max(0,e.hp)/e.maxhp*100).toFixed(1)+'%');setT($(id+'n'),e.dead?'K.O.':Math.ceil(e.hp)+' / '+e.maxhp);$(id).classList.toggle('ko',e.dead);};
   B.heroes.forEach((h,i)=>setCard('tm'+i,h));B.bosses.forEach((b,i)=>setCard('fo'+i,b));
-  const left=needLeft();$('needBox').innerHTML=left>0?`再答對 <b>${left}</b> 題或叫支援，打倒怪人！`:'怪人倒下了！';
-  $('roundLbl').textContent='ROUND '+B.round;
+  const left=needLeft();setH($('needBox'),left>0?`再答對 <b>${left}</b> 題或叫支援，打倒怪人！`:'怪人倒下了！');
+  setT($('roundLbl'),'ROUND '+B.round);
   dlgTick();coachTick();{const qb=$('qbar');if(qb)qb.classList.toggle('low',!!(B.q&&B.D.qTime&&!B.q.answered&&B.q.tLeft<2));}{const q=B.q,hb=$('hintBtn');if(hb&&q){q.age=(q.age||0)+1/60;const stuck=B.phase==='fight'&&!q.answered&&!q.hinted&&B.hintsLeft>0&&(q.tries>=1||q.age>7||(B.D.qTime&&q.tLeft<3)||B.time<12);hb.classList.toggle('nudge',stuck);}}
-  const tm=Math.ceil(B.time);$('timer').textContent=tm;$('timer').classList.toggle('low',tm<=10);
-  $('stars').innerHTML='支援星星 <i>'+'★'.repeat(B.stars)+'</i><s>'+'★'.repeat(6-B.stars)+'</s>';
+  const tm=Math.ceil(B.time);setT($('timer'),String(tm));$('timer').classList.toggle('low',tm<=10);
+  setH($('stars'),'支援星星 <i>'+'★'.repeat(B.stars)+'</i><s>'+'★'.repeat(6-B.stars)+'</s>');
   SUPS.forEach(s=>{const el=$('sup_'+s.id),cd=B.supCd[s.id]||0,busy=s.id!=='atk'&&B.sums.some(m=>m.type===s.id);
-    const ok=B.stars>=s.cost&&cd<=0&&!busy&&B.phase==='fight';el.disabled=!ok;el.classList.toggle('ok',ok);if(ok&&!el._wasOk)(B.supQ||(B.supQ=[])).push(el);if(!ok){el.classList.remove('hint');if(B.supQ)B.supQ=B.supQ.filter(x=>x!==el);}el._wasOk=ok;
-    el.querySelector('.cd').style.height=(cd>0?cd/s.cd*100:0)+'%';});
+    const ok=B.stars>=s.cost&&cd<=0&&!busy&&B.phase==='fight';if(el.disabled!==!ok)el.disabled=!ok;el.classList.toggle('ok',ok);if(ok&&!el._wasOk)(B.supQ||(B.supQ=[])).push(el);if(!ok){el.classList.remove('hint');if(B.supQ)B.supQ=B.supQ.filter(x=>x!==el);}el._wasOk=ok;
+    setS(el._cd||(el._cd=el.querySelector('.cd')),'height',(cd>0?Math.ceil(cd/s.cd*50)*2:0)+'%');});
   {const now=performance.now();if(B.supQ&&B.supQ.length&&now>(B.supHintUntil||0)){const el=B.supQ.shift();document.querySelectorAll('.sup.hint').forEach(x=>x.classList.remove('hint'));el.classList.add('hint');B.supHintUntil=now+2600;setTimeout(()=>el.classList.remove('hint'),2500);}}
-  $('buffs').innerHTML=B.atkBuff>0?'<span>💪 攻擊UP '+Math.ceil(B.atkBuff)+'</span>':'';
-  $('enemyBuff').style.display=B.pres?'block':'none';
-  $('hintN').textContent='求救提示 x'+B.hintsLeft;$('hintBtn').disabled=B.hintsLeft<=0;
+  setH($('buffs'),B.atkBuff>0?'<span>💪 攻擊UP '+Math.ceil(B.atkBuff)+'</span>':'');
+  setS($('enemyBuff'),'display',B.pres?'block':'none');
+  setT($('hintN'),'求救提示 x'+B.hintsLeft);if($('hintBtn').disabled!==(B.hintsLeft<=0))$('hintBtn').disabled=B.hintsLeft<=0;
   // 對話泡泡位置
   for(const bb of BUBS){bb.life-=1/60;const e=bb.ent;
     let top=e.set?IH(e.set.idle[0])*(e.base||1)*(e.size||1)*ds(e.y)*(e.kind&&e.kind!=='pres'?1.3:1):40;if(e.kind==='pres')top=IH(e.set.idle[0])*1.2*ds(e.y);
-    const pp=(B&&MODE==='battle')?PROJ(e.x,e.y):{x:e.x,y:e.y};bb.el.style.left=(pp.x*2)+'px';bb.el.style.top=((pp.y-(e.z||0)-top)*2-4)+'px';
+    const pp=(B&&MODE==='battle')?PROJ(e.x,e.y):{x:e.x,y:e.y};setS(bb.el,'left',Math.round(pp.x*2)+'px');setS(bb.el,'top',Math.round((pp.y-(e.z||0)-top)*2-4)+'px');
     if(bb.life<=0||(e.dead))bb.el.remove();}
   for(let i=BUBS.length-1;i>=0;i--)if(BUBS[i].life<=0||BUBS[i].ent.dead)BUBS.splice(i,1);
 }
@@ -1431,10 +1443,15 @@ function logErr(where,e){try{const s=new Date().toISOString().slice(5,19)+' '+wh
   const old=JSON.parse(localStorage.getItem('xwb_errs')||'[]');old.push(window.BUILD+' '+s);localStorage.setItem('xwb_errs',JSON.stringify(old.slice(-30)));}catch(_){}}
 addEventListener('error',e=>logErr('win',e.error||e.message));
 addEventListener('unhandledrejection',e=>logErr('promise',e.reason));
+// 效能：最多每秒 60 幀。90／120Hz 的手機螢幕原本會畫到 2 倍次數，顯示卡負擔加倍
+let nextFrameT=0;
 function loop(ts){
   requestAnimationFrame(loop); // 先排下一幀：就算這一幀出錯，下一幀還是會跑
+  if(ts<nextFrameT-4)return;
+  nextFrameT=ts-nextFrameT>50?ts+1000/60:nextFrameT+1000/60;
   const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;
-  if(MODE==='battle'&&!document.hidden&&!window.LOWFX&&raw>0&&raw<.3){FPSM.t+=raw;FPSM.n++;if(FPSM.t>=2){if(FPSM.t/FPSM.n>1/40)setLowFx(true);FPSM.t=FPSM.n=0;}}
+  // 戰鬥中 2 秒內平均低於約 48fps，或卡頓（一幀超過 0.06 秒）出現 5 次以上，就自動切換成低特效模式
+  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&!window.LOWFX&&raw>0&&raw<.3){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);FPSM.t=FPSM.n=FPSM.slow=0;}}
   try{if(!document.hidden&&MODE==='battle')update(dt);}catch(e){logErr('update',e);}
   try{render();}catch(e){logErr('render',e);try{for(let i=0;i<30;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}
   try{hud();}catch(e){logErr('hud',e);}
