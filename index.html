@@ -288,9 +288,10 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 /* HD-2D 風格：只模糊 3D 背景（角色不會糊）、暗角、斜射光束 */
 #hdDof,#hdFx{display:none;position:absolute;left:0;top:0;width:960px;height:540px;pointer-events:none}
 #stage.inBattle #hdDof,#stage.inBattle #hdFx{display:block}
-#hdDof{height:300px;-webkit-backdrop-filter:blur(3.5px) saturate(1.2) brightness(.8);backdrop-filter:blur(3.5px) saturate(1.2) brightness(.8);-webkit-mask:linear-gradient(#000 0,#000 130px,transparent 260px);mask:linear-gradient(#000 0,#000 130px,transparent 260px)}
+#stage.lowfx #hdDof,#stage.lowfx #hdFx .rays,#stage.lowfx #speedFx{display:none!important}
+#hdDof{height:300px;background:linear-gradient(rgba(8,6,30,.35),rgba(8,6,30,.2) 130px,transparent 260px)} /* 原本用 backdrop-filter 模糊，手機太卡，改成單純的漸層 */
 #hdFx .vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 46%,transparent 48%,rgba(4,4,20,.72) 100%),linear-gradient(rgba(20,10,60,.34),transparent 30%,transparent 75%,rgba(10,5,30,.3))}
-#hdFx .rays{position:absolute;left:-10%;top:-20%;width:120%;height:110%;opacity:.5;mix-blend-mode:screen;background:repeating-linear-gradient(105deg,rgba(255,226,160,0) 0 46px,rgba(255,226,160,.16) 60px,rgba(255,226,160,0) 92px,rgba(255,226,160,0) 150px);-webkit-mask:linear-gradient(170deg,#000 5%,transparent 62%);mask:linear-gradient(170deg,#000 5%,transparent 62%);filter:blur(6px);animation:rays 9s ease-in-out infinite alternate}
+#hdFx .rays{position:absolute;left:-10%;top:-20%;width:120%;height:110%;opacity:.35;background:repeating-linear-gradient(105deg,rgba(255,226,160,0) 0 40px,rgba(255,226,160,.1) 60px,rgba(255,226,160,0) 98px,rgba(255,226,160,0) 150px);-webkit-mask:linear-gradient(170deg,#000 5%,transparent 62%);mask:linear-gradient(170deg,#000 5%,transparent 62%)} /* 不用 blur／混色／動畫，避免每格重繪 */
 @keyframes rays{0%{transform:translateX(-30px);opacity:.38}100%{transform:translateX(30px);opacity:.62}}
 /* BREAK! 破防大字 */
 .breakTxt{position:absolute;transform:translate(-50%,-50%);font-family:'Lilita One';font-size:72px;font-style:italic;color:#fff;-webkit-text-stroke:3px #0a2a6a;text-shadow:0 0 18px #9ad8ff,5px 5px 0 #2a6ad8;pointer-events:none;z-index:7;animation:breakTxt 1.25s ease-out forwards}
@@ -508,7 +509,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261206-fix1'; // 每次上傳新版就改這個，避免瀏覽器用到舊的程式
+  window.BUILD='20261206-perf'; // 每次上傳新版就改這個，避免瀏覽器用到舊的程式
   const FILES=[['sprites.js',30],['px_sprites.js',1300],['px_sprites2.js',1300],['portraits.js',3],['pxsets.js',5],['lines.js',7],['words.js',3],['audio.js',6],['game.js',100]];
   const TOTAL=FILES.reduce((a,f)=>a+f[1],0)*1.12;let got=0;
   window.LOADER={progress(p){target=Math.max(target,Math.min(100,p));},ready(){target=100;ready=true;}};

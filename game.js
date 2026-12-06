@@ -484,7 +484,9 @@ function hurt(t,dmg,fromX,kb,src){
   }
 }
 // 00gamedevs 3D 特效（沒有 WebGL 或沒載入時自動略過）
-function fx(name,x,y,o){try{return window.VFX&&!(B&&B.lowFx)?VFX.spawn(name,x,y,o):null;}catch(e){return null;}}
+// 低特效模式下只留重要的大特效（必殺光球、爆炸、衝擊波）
+const FX_KEEP={power:1,explode:1,shock:1};
+function fx(name,x,y,o){try{return window.VFX&&!(window.LOWFX&&!FX_KEEP[name])?VFX.spawn(name,x,y,o):null;}catch(e){return null;}}
 const ezTop=(e,k)=>e.y-(e.z||0)-IH(e.set.idle[0])*scl(e)*(k==null?.5:k);
 function poof(x,y){fx('puff',x,y-10);for(let i=0;i<16;i++)B.parts.push({x,y,z:rnd(4,30),vx:rnd(-60,60),vy:rnd(-10,10),vz:rnd(10,60),life:.6,max:.6,col:i%3?'#e8e8f0':'#a8a8b8',sz:3,grav:40});}
 function ring(x,y,col){B.parts.push({x,y,z:0,vx:0,vy:0,vz:0,life:.5,max:.5,col,type:'ring',grav:0});}
@@ -767,8 +769,8 @@ function update(dt){
     if(p.target){const t=p.target;if(t.dead||!fight){p.life=0;continue;}const tz=IH(t.set.idle[0])*scl(t)*.5,dx=t.x-p.x,dy=t.y-p.y,dz=tz-p.z,d=Math.hypot(dx,dy,dz)||1,v=Math.min(420,200+p.spin*400);
       p.x+=dx/d*v*dt;p.y+=dy/d*v*dt;p.z+=dz/d*v*dt;p.vx=dx;
       if(Math.random()<.8)B.parts.push({x:p.x,y:p.y,z:p.z,vx:rnd(-20,20),vy:0,vz:rnd(-20,20),life:.3,max:.3,col:p.col,sz:3,grav:0});
-      if(d<12){fx('hitStar',t.x,ezTop(t));fx('burst',t.x,ezTop(t),{opts:{color:p.col}});fx('explode',t.x,ezTop(t),{scale:p.big?1:.7});if(p.vfx&&window.VFX)VFX.hit(p.vfx);hurt(t,p.dmg,p.x,200,'power');if(!t.dead){t.hurtT=Math.max(t.hurtT,1.1);t.dash=0;t.tele=0;t.vz=Math.max(t.vz||0,p.big?90:50);}ring(t.x,t.y,p.col);ring(t.x,t.y,'#ffffff');
-        for(let k=0;k<18;k++){const a=rnd(0,Math.PI*2);B.parts.push({x:t.x,y:t.y,z:IH(t.set.idle[0])*scl(t)*.5,vx:Math.cos(a)*rnd(90,240),vy:rnd(-20,20),vz:Math.sin(a)*rnd(60,200),life:.45,max:.45,col:pick(['#fff','#ffe04a',p.col]),sz:2,grav:260,type:'streak'});}
+      if(d<12){fx('hitStar',t.x,ezTop(t));fx('burst',t.x,ezTop(t),{opts:{color:p.col}});if(!(B.volleyHitAt>performance.now()-900))fx('explode',t.x,ezTop(t),{scale:p.big?1:.7});if(p.vfx&&window.VFX)VFX.hit(p.vfx);hurt(t,p.dmg,p.x,200,'power');if(!t.dead){t.hurtT=Math.max(t.hurtT,1.1);t.dash=0;t.tele=0;t.vz=Math.max(t.vz||0,p.big?90:50);}ring(t.x,t.y,p.col);ring(t.x,t.y,'#ffffff');
+        for(let k=0;k<(window.LOWFX?4:8);k++){const a=rnd(0,Math.PI*2);B.parts.push({x:t.x,y:t.y,z:IH(t.set.idle[0])*scl(t)*.5,vx:Math.cos(a)*rnd(90,240),vy:rnd(-20,20),vz:Math.sin(a)*rnd(60,200),life:.45,max:.45,col:pick(['#fff','#ffe04a',p.col]),sz:2,grav:260,type:'streak'});}
         B.shake=Math.max(B.shake,p.big?12:6);B.hitstop=Math.max(B.hitstop||0,p.big?.12:.06);B.flashA=p.big?.35:.15;B.flashC=p.col;p.life=0;
         // 每一波必殺只在第一下命中時跳一次大字＋畫面震動，避免太亂
         if(!(B.volleyHitAt>performance.now()-900)){B.volleyHitAt=performance.now();clashFx({mx:t.x,my:t.y},p.big?'必殺！':'命中！');stageShake(p.big?'L':'M');AUDIO.play('crash',.8);}}
@@ -804,7 +806,7 @@ function update(dt){
   if(B.callouts){B.callouts.forEach(c=>c.t+=dt);B.callouts=B.callouts.filter(c=>c.t<1.2&&!c.e.dead);}
   for(const l of B.lasers){if(l.delay>0){l.delay-=dt;continue;}l.life-=dt;}B.lasers=B.lasers.filter(l=>l.life>0);
   for(const p of B.parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=(p.grav||0)*dt;if(p.z<0&&p.type!=='ring'){p.z=0;p.vz*=-.3;p.vx*=.7;}}
-  B.parts=B.parts.filter(p=>p.life>0);
+  B.parts=B.parts.filter(p=>p.life>0);{const cap=window.LOWFX?90:200;if(B.parts.length>cap)B.parts.splice(0,B.parts.length-cap);} // 粒子上限，避免手機卡頓
   for(const n of B.nums){n.life-=dt;n.age=(n.age||0)+dt;n.y-=(n.age<.15?4:22)*dt;if(n.vx){n.x+=n.vx*dt;n.vx*=.9;}}B.nums=B.nums.filter(n=>n.life>0);
   updateSums(dt);
   if(window.VFX)VFX.update(dt);
@@ -1191,7 +1193,7 @@ function clashStep(e,dt){
     const dmg=atk.kind==='hero'?atk.def.melee*heroAtk()*.55:atk.def.melee*enAtk()*.45;
     hurt(tgt,dmg,atk.x,40);
     B.parts.push({x:C.mx,y:C.my,z:22,vx:0,vy:0,vz:0,life:.16,max:.16,type:'spark',dir:atk.face,w:2.2,col:atk.pairCol||'#fff',grav:0});
-    for(let i=0;i<14;i++){const a=rnd(0,Math.PI*2);B.parts.push({x:C.mx,y:C.my,z:22,vx:Math.cos(a)*rnd(80,220),vy:rnd(-20,20),vz:Math.sin(a)*rnd(60,180),life:.35,max:.35,col:pick(['#fff','#ffe04a',atk.pairCol||'#ff4d7a']),sz:2,grav:300,type:'streak'});}
+    for(let i=0;i<(window.LOWFX?4:8);i++){const a=rnd(0,Math.PI*2);B.parts.push({x:C.mx,y:C.my,z:22,vx:Math.cos(a)*rnd(80,220),vy:rnd(-20,20),vz:Math.sin(a)*rnd(60,180),life:.35,max:.35,col:pick(['#fff','#ffe04a',atk.pairCol||'#ff4d7a']),sz:2,grav:300,type:'streak'});}
     B.shake=Math.max(B.shake,8);B.hitstop=Math.max(B.hitstop||0,.09);B.flashA=Math.max(B.flashA,.12);B.flashC='#ffffff';
     AUDIO.play(C.hit===2?'crash':'melee',.7);stageShake(C.hit===2?'L':'M');
     C.hit++;
@@ -1232,14 +1234,18 @@ addEventListener('pointerdown',e=>{
 },true);
 // ---------- HD-2D 風格（參考《歧路旅人》）：背景景深、暗角光束、飄浮光點 ----------
 function hdLayers(){
+  {const st=$('stage');if(st)st.classList.toggle('lowfx',!!window.LOWFX);}
   const s3=$('stage3d');if(s3&&!$('hdDof')){const d=document.createElement('div');d.id='hdDof';s3.insertAdjacentElement('afterend',d);}
   if(!$('hdFx')){const d=document.createElement('div');d.id='hdFx';d.innerHTML='<i class="rays"></i><i class="vig"></i>';$('cv').insertAdjacentElement('afterend',d);}
 }
-const MOTES=[...Array(34)].map(()=>({x:Math.random()*480,y:Math.random()*270,s:rnd(.6,1.8),v:rnd(4,12),ph:rnd(0,7),c:pick(['255,230,160','180,220,255','255,255,255'])}));
+const MOTES=[...Array(18)].map(()=>({x:Math.random()*480,y:Math.random()*270,s:rnd(.6,1.8),v:rnd(4,12),ph:rnd(0,7),c:pick([0,1,2])}));
+// 光點圖先畫好一次，每格只貼圖（每格建漸層在手機上很卡）
+const MOTE_IMG=['255,230,160','180,220,255','255,255,255'].map(c=>{const k=document.createElement('canvas');k.width=k.height=16;const g=k.getContext('2d'),r=g.createRadialGradient(8,8,0,8,8,8);r.addColorStop(0,`rgba(${c},1)`);r.addColorStop(1,`rgba(${c},0)`);g.fillStyle=r;g.fillRect(0,0,16,16);return k;});
 function drawMotes(t,dt){
-  ctx.save();ctx.globalCompositeOperation='lighter';ctx.imageSmoothingEnabled=true;
+  if(window.LOWFX)return;
+  ctx.save();ctx.globalCompositeOperation='lighter';
   for(const m of MOTES){m.y-=m.v*dt;m.x+=Math.sin(t*.7+m.ph)*6*dt;if(m.y<-4){m.y=274;m.x=Math.random()*480;}
-    const a=.35+.35*Math.sin(t*2+m.ph),r=m.s*2.6;const g=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,r);g.addColorStop(0,`rgba(${m.c},${a})`);g.addColorStop(1,`rgba(${m.c},0)`);ctx.fillStyle=g;ctx.fillRect(m.x-r,m.y-r,r*2,r*2);}
+    const r=m.s*2.6;ctx.globalAlpha=.35+.35*Math.sin(t*2+m.ph);ctx.drawImage(MOTE_IMG[m.c],m.x-r,m.y-r,r*2,r*2);}
   ctx.restore();
 }
 // ---------- 破防盾牌（參考《歧路旅人》的 BREAK）：盾牌數字 = 還要答對幾題 ----------
@@ -1273,7 +1279,7 @@ function heroCharge(full){
   hs.forEach((h,i)=>{const col=ATK_COL[h.def.id]||'#ffe04a';
     setTimeout(()=>{if(!B||h.dead)return;
       callout(h,ATK_NAME[h.def.id]||'必殺光球！',col);ring(h.x,h.y,col);ring(h.x,h.y,'#ffffff');fx('shock',h.x,h.y,{scale:.6});
-      for(let k=0;k<(full?22:12);k++)B.parts.push({x:h.x+rnd(-10,10),y:h.y+rnd(-3,3),z:rnd(0,8),vx:0,vy:0,vz:rnd(120,260),life:.55,max:.55,col:pick(['#fff',col,'#ffe04a']),sz:2,grav:-60,type:'streak'});
+      for(let k=0;k<(window.LOWFX?5:full?10:6);k++)B.parts.push({x:h.x+rnd(-10,10),y:h.y+rnd(-3,3),z:rnd(0,8),vx:0,vy:0,vz:rnd(120,260),life:.55,max:.55,col:pick(['#fff',col,'#ffe04a']),sz:2,grav:-60,type:'streak'});
       h.vz=Math.max(h.vz||0,70);
     },i*90);});
   B.flashA=Math.max(B.flashA,full?.3:.15);B.flashC='#ffe04a';B.shake=Math.max(B.shake,full?8:4);
@@ -1344,8 +1350,13 @@ function setupInput(){
 }
 
 // ---------- 主迴圈 ----------
+// 自動偵測：戰鬥中連續 2 秒平均低於約 40fps，就切換成低特效模式（手機、平板常用）
+const FPSM={t:0,n:0};
+function setLowFx(on){window.LOWFX=on;const s=stage;if(s)s.classList.toggle('lowfx',on);try{localStorage.setItem('xwb_lowfx',on?'1':'0');}catch(e){}}
+try{if(localStorage.getItem('xwb_lowfx')==='1')window.LOWFX=true;}catch(e){}
 function loop(ts){
-  const dt=Math.min(.05,(ts-lastT)/1000||0);lastT=ts;
+  const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;
+  if(MODE==='battle'&&!document.hidden&&!window.LOWFX&&raw>0&&raw<.3){FPSM.t+=raw;FPSM.n++;if(FPSM.t>=2){if(FPSM.t/FPSM.n>1/40)setLowFx(true);FPSM.t=FPSM.n=0;}}
   if(!document.hidden&&MODE==='battle')update(dt);
   render();hud();
   requestAnimationFrame(loop);
