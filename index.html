@@ -106,7 +106,20 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 .dbtn{flex:1;font-size:14px;font-weight:900;padding:4px 0;background:#1a2050;border:2px solid #3a4480;border-radius:4px}
 .dbtn small{display:block;font-size:10px;color:#aab;font-weight:500}
 .dbtn.sel{background:var(--pink);border-color:#fff}
-#rosterGrid{position:absolute;left:252px;width:456px;top:72px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#rosterGrid{position:absolute;left:252px;width:456px;top:104px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+/* 選角分兩步：第一步只出現男生、女生兩張大卡；選好隊長才開放其他夥伴 */
+#selStep{position:absolute;left:252px;width:456px;top:72px;height:26px;text-align:center;font-size:17px;font-weight:900;color:#ffe04a;text-shadow:0 2px 0 #000;letter-spacing:1px}
+#selStep b{display:inline-block;background:#ff4d7a;color:#fff;border-radius:4px;padding:0 8px;margin-right:6px;font-size:14px;vertical-align:1px}
+#rosterGrid.stage1{grid-template-columns:repeat(2,190px);justify-content:center;gap:30px}
+#rosterGrid.stage1 .rc:not(.boy):not(.girl){display:none}
+#rosterGrid.stage1 .rc{height:184px;border-width:3px;animation:s1glow 1.4s ease-in-out infinite}
+#rosterGrid.stage1 .rc.girl{animation-delay:.7s}
+#rosterGrid.stage1 .rc img{height:154px}
+#rosterGrid.stage1 .rc .nm{height:30px;font-size:19px;line-height:30px}
+#rosterGrid.stage1 .rc:after{font-size:15px;padding:1px 8px;right:6px;top:6px}
+@keyframes s1glow{0%,100%{box-shadow:0 0 0 2px #ffe04a55;transform:translateY(0)}50%{box-shadow:0 0 0 3px #ffe04a,0 0 18px #ffe04a;transform:translateY(-4px)}}
+.rc.reveal{animation:rcIn .38s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes rcIn{from{transform:scale(.3) translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .rc{position:relative;height:88px;background:linear-gradient(#2a3a7a,#141c48);border:2px solid #0a0e26;border-radius:4px;overflow:hidden;cursor:pointer}
 .rc img{width:100%;height:68px;object-fit:cover;object-position:top;image-rendering:pixelated}
 .rc .nm{position:absolute;left:0;right:0;bottom:0;height:20px;background:#0a0e26;font-size:12px;font-weight:900;text-align:center;line-height:20px;white-space:nowrap;overflow:hidden}
@@ -509,7 +522,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261206-pick'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
+  window.BUILD='20261206-crash'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
   // 自動更新：手機或「加入主畫面」常常留著舊版網頁。開啟時偷偷問一下伺服器最新版本，不一樣就自動重新載入新版
   try{if(location.protocol.startsWith('http'))fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
     if(v&&v!==window.BUILD&&!sessionStorage.getItem('xwb_upd_'+v)){sessionStorage.setItem('xwb_upd_'+v,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v));}}).catch(()=>{});}catch(e){}
@@ -550,6 +563,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
     <div id="p1Panel" class="slant neonB"><img id="p1Img"><div class="lead">隊長</div></div>
     <div id="p1Bar" class="slant"><div class="un">PLAYER 1・我方</div></div>
     <div id="p1Info"><div class="nm" id="p1Name"></div><div id="p1Desc" style="color:#c8d0ff;font-size:12px;margin-top:2px"></div><div id="p1Slots"></div></div>
+    <div id="selStep"></div>
     <div id="rosterGrid"></div>
     <div id="cpuPanel" class="slant neonR"><div class="q">?</div></div>
     <div id="cpuBar" class="slant"><div class="un">CPU・<span id="cpuDiffName">簡單</span></div></div>

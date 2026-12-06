@@ -99,6 +99,7 @@ function drawNum(str,x,y,col,s){s=s||2;const w=str.length*4*s;let ox=Math.round(
 // ---------- 狀態 ----------
 let MODE='title',SEL={hero:null,partners:[],diff:'easy',mode:'team'},B=null,lastT=0;
 const isDuel=()=>SEL.mode==='duel';
+let STARTING=false; // 按了「出發／再來一次」到戰鬥開始之間，不接受第二次
 // 單挑模式：一位英雄對一個怪人，沒有小怪；英雄比較耐打、怪人攻擊變弱
 const DUEL={heroHp:1.3,enAtk:.55};
 const KEYS={};
@@ -138,8 +139,10 @@ function setupMenus(){
   document.querySelectorAll('.mbtn').forEach(b=>b.onclick=()=>{if(SEL.mode===b.dataset.m)return;SEL.mode=b.dataset.m;SEL.hero=null;SEL.partners=[];witchTaps=0;AUDIO.play('charge',.5);refreshSel();
     flashInfo(isDuel()?'單挑模式！選一位英雄，跟怪人一對一決鬥！':'團體戰！選隊長和兩位夥伴，三人一起上！');});
   $('backBtn').onclick=()=>{AUDIO.play('click');show('title');AUDIO.bgm('title');};
-  $('goBtn').onclick=()=>{if(!teamReady())return;AUDIO.play('charge');const r=$('ready');r.style.display='block';setTimeout(()=>{r.style.display='none';startVS();},900);};
-  $('againBtn').onclick=()=>{AUDIO.play('click');startVS();};
+  // 防連點：按下「出發」就先記住隊伍，0.9 秒等待中再點角色或連按都不會出錯
+  $('goBtn').onclick=()=>{if(!teamReady()||STARTING)return;STARTING=true;const snap={hero:SEL.hero,partners:[...SEL.partners],mode:SEL.mode,diff:SEL.diff};AUDIO.play('charge');const r=$('ready');r.style.display='block';
+    setTimeout(()=>{r.style.display='none';Object.assign(SEL,snap);try{startVS();}catch(e){STARTING=false;logErr('startVS',e);show('select');refreshSel();}},900);};
+  $('againBtn').onclick=()=>{if(STARTING)return;STARTING=true;AUDIO.play('click');try{startVS();}catch(e){STARTING=false;logErr('again',e);show('select');refreshSel();}};
   $('menuBtn').onclick=()=>{AUDIO.play('click');show('select');refreshSel();AUDIO.bgm('select');};
   $('muteBtn').onclick=e=>{e.stopPropagation();AUDIO.setMuted(!AUDIO.muted);$('muteBtn').textContent=AUDIO.muted?'🔇':'🔊';};
   // 支援：左下鍵帽
@@ -154,6 +157,7 @@ function setupMenus(){
 // 第一個選男生／女生當隊長，接著選兩位夥伴；再點一次可取消
 const teamReady=()=>!!SEL.hero&&(isDuel()||SEL.partners.length===2);
 function pickHero(id){
+  if(STARTING)return;
   AUDIO.play('click');
   if(isDuel()){SEL.partners=[];SEL.hero=id===SEL.hero?null:id;refreshSel();if(SEL.hero)pickSay(id,true);return;}
   if(id===SEL.hero){SEL.hero=null;SEL.partners=[];}
@@ -210,9 +214,13 @@ function refreshSel(){
     if(SEL.partners.includes('witch')){const b=document.createElement('div');b.className='badge p';b.textContent='夥伴'+(SEL.partners.indexOf('witch')+1);wc.appendChild(b);wc.classList.add('pick');}else wc.classList.remove('pick');
     const wl=isDuel()&&SEL.hero==='witch';wc.classList.toggle('lead',wl);if(wl){const b=document.createElement('div');b.className='badge';b.textContent='出戰';wc.appendChild(b);}}
   const duel=isDuel();
+  // 團體戰分兩步：還沒選隊長時只出現男生、女生；選好隊長，其他夥伴才一個個跳出來
+  {const g=$('rosterGrid'),s1=!duel&&!SEL.hero,was=g.classList.contains('stage1');g.classList.toggle('stage1',s1);
+    if(was&&!s1){let k=0;g.querySelectorAll('.rc').forEach(c=>{if(c.dataset.id===SEL.hero)return;c.classList.remove('reveal');void c.offsetWidth;c.style.animationDelay=(k++*.06)+'s';c.classList.add('reveal');});}
+    const st=$('selStep');if(st)st.innerHTML=duel?'':s1?'<b>第一步</b>選隊長：你要當男生還是女生？':teamReady()?'<b>完成</b>隊伍組好了！按「出發！」':'<b>第二步</b>再選 '+(2-SEL.partners.length)+' 位夥伴（點隊長可以換人）';}
   document.querySelectorAll('.mbtn').forEach(b=>b.classList.toggle('sel',b.dataset.m===SEL.mode));
   $('select').querySelector('.hd').textContent=duel?'選擇單挑英雄':'選擇你的隊伍';
-  $('select').querySelector('.sub').textContent=duel?'1 對 1 單挑！任何英雄都可以上場，選一位跟怪人決鬥！':'先選隊長（男生或女生），再選兩位夥伴。第一個選的就是隊長！';
+  $('select').querySelector('.sub').textContent=duel?'1 對 1 單挑！任何英雄都可以上場，選一位跟怪人決鬥！':'第一步選隊長（男生或女生），第二步再選兩位夥伴！';
   $('p1Panel').querySelector('.lead').textContent=duel?'單挑':'隊長';
   {const rc=$('rndCard');if(rc)rc.querySelector('.nm').textContent=duel?'隨機英雄':'隨機夥伴';}
   const lead=SEL.hero?heroById(SEL.hero):null;
@@ -247,6 +255,7 @@ function newEnt(kind,def,sprKey,x,y,face,base){
 }
 const battleTrack=()=>B&&B.diff==='hard'?'battle_hard':'battle';
 function startMatch(team,e){
+  STARTING=false;
   const D=DIFF[SEL.diff];
   const foes=Array.isArray(e)?e:[e];
   B={diff:SEL.diff,D,duel:isDuel(),team,heroDef:team[0],enemyDefs:foes,enemyDef:foes[0],round:1,wins:[0,0],results:[],stars:0,combo:0,stats:{ok:0,bad:0,words:new Set()},supCd:{}};
@@ -739,7 +748,7 @@ function update(dt){
   B.phaseT+=dt;
   if(B.phase==='intro'&&B.phaseT>1.2&&!B.fightShown){B.fightShown=true;banner('FIGHT!','',700);stageShake('L');}
   if(B.phase==='intro'&&B.phaseT>1.9){B.phase='fight';B.fightShown=false;}
-  if(B.phase==='fight'&&!B.duel){B.clashT=(B.clashT==null?3.5:B.clashT)-dt;if(B.clashT<=0&&!B.ents.some(e=>e.clash)){if(!startClash())B.clashT=1.5;else B.clashT=99;}}
+  if(B.phase==='fight'&&!B.duel){B.clashT=(B.clashT==null?3.5:B.clashT)-dt;if(B.clashT<=0&&!B.ents.some(e=>e.clash&&!e.dead)){if(!startClash())B.clashT=1.5;else B.clashT=99;}}
   chatterTick(dt);
   if(B.q&&B.q.lock>0)B.q.lock-=dt;
   if(B.phase==='fight'&&B.q&&!B.q.answered&&B.D.qTime){B.q.tLeft-=dt;const qi=document.querySelector('#qbar i');if(qi){qi.style.width=Math.max(0,B.q.tLeft/B.D.qTime*100)+'%';qi.style.background=B.q.tLeft<2?'#ff4d7a':'#ffd23f';}
@@ -774,7 +783,7 @@ function update(dt){
   if(B.freeze){if(window.VFX)VFX.update(dt*.15);return;}
   for(const e of B.ents){if(e.dead)continue;
     e.anim+=dt;e.flash-=dt;e.winT-=dt;if(e.squash>0)e.squash-=dt;e.hurtT-=dt;e.atkT-=dt;e.inv-=dt;
-    if(fight&&e.clash){if(e.clash.a.dead||e.clash.b.dead){e.clash.a.clash=null;e.clash.b.clash=null;B.clashT=rnd(5,8);}else clashStep(e,dt);}
+    if(fight&&e.clash){if(e.clash.a.dead||e.clash.b.dead){const C=e.clash;C.a.clash=null;C.b.clash=null;B.clashT=rnd(5,8);}else clashStep(e,dt);}
     else if(fight&&e.hurtT<=0){if(e.kind==='hero')updateHero(e,dt);else if(e.kind==='boss')updateBoss(e,dt);else updateMinion(e,dt);}
     else if(!fight){e.vx=e.vy=0;e.moving=false;}
     else{e.vx=e.vy=0;}
@@ -1410,12 +1419,20 @@ function setupInput(){
 const FPSM={t:0,n:0};
 function setLowFx(on){window.LOWFX=on;const s=stage;if(s)s.classList.toggle('lowfx',on);try{localStorage.setItem('xwb_lowfx',on?'1':'0');}catch(e){}}
 try{if(localStorage.getItem('xwb_lowfx')==='1')window.LOWFX=true;}catch(e){}
+// 防當機：任何一個小錯誤都不能讓整個遊戲停住。錯誤記在 localStorage（xwb_errs），方便之後查原因
+const ERRLOG=[];
+function logErr(where,e){try{const s=new Date().toISOString().slice(5,19)+' '+where+' '+(e&&e.message||e)+' '+((e&&e.stack)||'').split('\n').slice(1,3).join(' ').replace(/\s+/g,' ').slice(0,200);
+  if(ERRLOG.length&&ERRLOG[ERRLOG.length-1].slice(15)===s.slice(15))return;ERRLOG.push(s);console.warn('[xwb]',s);
+  const old=JSON.parse(localStorage.getItem('xwb_errs')||'[]');old.push(window.BUILD+' '+s);localStorage.setItem('xwb_errs',JSON.stringify(old.slice(-30)));}catch(_){}}
+addEventListener('error',e=>logErr('win',e.error||e.message));
+addEventListener('unhandledrejection',e=>logErr('promise',e.reason));
 function loop(ts){
+  requestAnimationFrame(loop); // 先排下一幀：就算這一幀出錯，下一幀還是會跑
   const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;
   if(MODE==='battle'&&!document.hidden&&!window.LOWFX&&raw>0&&raw<.3){FPSM.t+=raw;FPSM.n++;if(FPSM.t>=2){if(FPSM.t/FPSM.n>1/40)setLowFx(true);FPSM.t=FPSM.n=0;}}
-  if(!document.hidden&&MODE==='battle')update(dt);
-  render();hud();
-  requestAnimationFrame(loop);
+  try{if(!document.hidden&&MODE==='battle')update(dt);}catch(e){logErr('update',e);}
+  try{render();}catch(e){logErr('render',e);try{for(let i=0;i<30;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}
+  try{hud();}catch(e){logErr('hud',e);}
 }
 
 buildSprites();buildBG();AUDIO.init();setupInput();
