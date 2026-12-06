@@ -372,13 +372,13 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #confirm .s{transform:skewX(6deg);font-size:14px;color:#e0c8ff;margin-top:4px}
 #confirm .bb{transform:skewX(6deg);display:flex;gap:12px;margin-top:18px}
 /* 選角小對話框：只在左下角，不擋角色清單 */
-#pickBub{position:absolute;left:18px;top:262px;width:232px;display:none;align-items:center;gap:8px;padding:6px 10px 6px 6px;background:#fff;color:#14183a;border:3px solid #050818;border-radius:12px;box-shadow:0 4px 0 #050818,0 0 0 2px #38d6ff;pointer-events:none;z-index:15}
+#pickBub{position:absolute;left:50%;top:318px;width:500px;height:150px;margin-left:-250px;display:none;align-items:center;padding:14px 22px 14px 170px;background:linear-gradient(#2a1040,#140820);border:3px solid #c050ff;box-shadow:0 0 30px rgba(192,80,255,.6),0 6px 0 #050818;transform:skewX(-6deg);pointer-events:none;z-index:15}
 #pickBub.on{display:flex;animation:pickPop .22s ease-out both}
-@keyframes pickPop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
-#pickBub:after{content:'';position:absolute;left:60px;top:-14px;border:8px solid transparent;border-bottom:8px solid #050818}
-#pickBub img{width:36px;height:36px;border-radius:6px;object-fit:cover;object-position:top;border:2px solid #050818;background:#141a40;flex:none}
-#pickBub b{display:block;font-size:14px;font-weight:900;line-height:1.3}
-#pickBub small{display:block;font-size:11px;font-weight:700;color:#d0306a;margin-top:1px}
+@keyframes pickPop{0%{transform:skewX(-6deg) scale(.5);opacity:0}70%{transform:skewX(-6deg) scale(1.06);opacity:1}100%{transform:skewX(-6deg) scale(1)}}
+#pickBub img{position:absolute;left:16px;top:-26px;width:140px;height:160px;object-fit:cover;object-position:top;border:3px solid #c050ff;background:#141a33;transform:skewX(6deg)}
+#pickBub>div{transform:skewX(6deg)}
+#pickBub b{display:block;font-size:26px;font-weight:900;color:#fff;line-height:1.3;text-shadow:2px 2px 0 #050818}
+#pickBub small{display:block;font-size:15px;font-weight:700;color:#e0c8ff;margin-top:6px}
 /* 回合結束字卡 */
 #endCard{position:absolute;left:0;right:0;top:150px;height:170px;display:none;z-index:7;pointer-events:none}
 #endCard.on{display:block}
@@ -509,7 +509,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261206-perf'; // 每次上傳新版就改這個，避免瀏覽器用到舊的程式
+  window.BUILD='20261206-fx2'; // 每次上傳新版就改這個，避免瀏覽器用到舊的程式
   const FILES=[['sprites.js',30],['px_sprites.js',1300],['px_sprites2.js',1300],['portraits.js',3],['pxsets.js',5],['lines.js',7],['words.js',3],['audio.js',6],['game.js',100]];
   const TOTAL=FILES.reduce((a,f)=>a+f[1],0)*1.12;let got=0;
   window.LOADER={progress(p){target=Math.max(target,Math.min(100,p));},ready(){target=100;ready=true;}};

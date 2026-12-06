@@ -177,7 +177,7 @@ const PICK_LINES={
 function pickSay(id,lead){
   const L=PICK_LINES[id];if(!L)return;const h=heroById(id);
   const arr=(lead&&L.lead)||L.mate||L.lead;const text=pick(arr);
-  pickBubble(h.spr,text,h.name+(isDuel()?' 單挑出戰！':lead?' 成為隊長！':' 加入隊伍！'),1600);
+  pickBubble(h.spr,text,h.name+(isDuel()?' 單挑出戰！':lead?' 成為隊長！':' 加入隊伍！'),2000);
 }
 // 選角時的小對話框：只蓋在左邊大頭像下方，不擋住角色清單
 function pickBubble(spr,text,sub,ms){
@@ -768,8 +768,11 @@ function update(dt){
     p.life-=dt;p.spin+=dt;
     if(p.target){const t=p.target;if(t.dead||!fight){p.life=0;continue;}const tz=IH(t.set.idle[0])*scl(t)*.5,dx=t.x-p.x,dy=t.y-p.y,dz=tz-p.z,d=Math.hypot(dx,dy,dz)||1,v=Math.min(420,200+p.spin*400);
       p.x+=dx/d*v*dt;p.y+=dy/d*v*dt;p.z+=dz/d*v*dt;p.vx=dx;
+      if(p.kind==='power'){(p.trail||(p.trail=[])).push([p.x,p.y-p.z]);if(p.trail.length>16)p.trail.shift();}
       if(Math.random()<.8)B.parts.push({x:p.x,y:p.y,z:p.z,vx:rnd(-20,20),vy:0,vz:rnd(-20,20),life:.3,max:.3,col:p.col,sz:3,grav:0});
       if(d<12){fx('hitStar',t.x,ezTop(t));fx('burst',t.x,ezTop(t),{opts:{color:p.col}});if(!(B.volleyHitAt>performance.now()-900))fx('explode',t.x,ezTop(t),{scale:p.big?1:.7});if(p.vfx&&window.VFX)VFX.hit(p.vfx);hurt(t,p.dmg,p.x,200,'power');if(!t.dead){t.hurtT=Math.max(t.hurtT,1.1);t.dash=0;t.tele=0;t.vz=Math.max(t.vz||0,p.big?90:50);}ring(t.x,t.y,p.col);ring(t.x,t.y,'#ffffff');
+        (B.marks||(B.marks=[])).push({x:t.x,y:t.y,h:IH(t.set.idle[0])*scl(t),col:p.col,age:0,max:p.big?1.6:1.1,big:p.big,trail:p.trail||null});
+        for(let k=0;k<(window.LOWFX?3:6);k++)B.parts.push({x:t.x+rnd(-14,14),y:t.y+rnd(-4,4),z:rnd(4,30),vx:rnd(-10,10),vy:0,vz:rnd(15,40),life:1.3,max:1.3,col:pick(['#fff','#ffe04a',p.col]),sz:2,grav:-10});
         for(let k=0;k<(window.LOWFX?4:8);k++){const a=rnd(0,Math.PI*2);B.parts.push({x:t.x,y:t.y,z:IH(t.set.idle[0])*scl(t)*.5,vx:Math.cos(a)*rnd(90,240),vy:rnd(-20,20),vz:Math.sin(a)*rnd(60,200),life:.45,max:.45,col:pick(['#fff','#ffe04a',p.col]),sz:2,grav:260,type:'streak'});}
         B.shake=Math.max(B.shake,p.big?12:6);B.hitstop=Math.max(B.hitstop||0,p.big?.12:.06);B.flashA=p.big?.35:.15;B.flashC=p.col;p.life=0;
         // 每一波必殺只在第一下命中時跳一次大字＋畫面震動，避免太亂
@@ -996,7 +999,7 @@ function render(){
     list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
     B.sums.forEach(m=>{if(m.type==='robot')drawRobotBeams(m);});B.projs.forEach(drawProj);B.lasers.forEach(drawLaser);B.parts.forEach(drawPart);
     if(window.VFX)VFX.draw(ctx,'front');
-    drawShields(t);drawMotes(t,1/60);
+    drawMarks(1/60);drawShields(t);drawMotes(t,1/60);
     drawCallouts();
     B.nums.forEach(n=>{const a=n.age||0,pop=a<.1?1.8-a*8:1,base=n.big?3:2;ctx.globalAlpha=Math.min(1,n.life*2);drawNum(n.val,n.x,n.y-(a<.15?a*60:9),n.big?'#ffd23f':n.col,Math.max(1,Math.round(base*pop)));ctx.globalAlpha=1;});
     camSwap(false);window.MODE_BATTLE=false;
@@ -1248,7 +1251,31 @@ function drawMotes(t,dt){
     const r=m.s*2.6;ctx.globalAlpha=.35+.35*Math.sin(t*2+m.ph);ctx.drawImage(MOTE_IMG[m.c],m.x-r,m.y-r,r*2,r*2);}
   ctx.restore();
 }
-// ---------- 破防盾牌（參考《歧路旅人》的 BREAK）：盾牌數字 = 還要答對幾題 ----------
+// ---------- 必殺命中後留下的特效：光柱、地面光圈、光球軌跡，慢慢淡掉 ----------
+function trailPath(pts,col,a,w){
+  if(!pts||pts.length<2)return;ctx.lineCap='round';ctx.lineJoin='round';
+  [[w*2.6,col,a*.35],[w,'#ffffff',a*.9]].forEach(([lw,c,al])=>{ctx.globalAlpha=al;ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.stroke();});
+}
+function drawMarks(dt){
+  if(!B)return;ctx.save();ctx.globalCompositeOperation='lighter';ctx.imageSmoothingEnabled=true;
+  for(const p of B.projs)if(p.kind==='power'&&p.trail&&p.life>0)trailPath(p.trail,p.col,1,p.big?3:2);
+  const M=B.marks||[];
+  for(const m of M){m.age+=dt;const k=m.age/m.max,f=1-k;if(f<=0)continue;
+    if(m.trail)trailPath(m.trail,m.col,Math.max(0,1-m.age/.5),m.big?3:2);
+    // 地面兩圈光圈往外擴散
+    for(const off of [0,.25]){const kk=clamp((m.age-off)/(m.max*.8),0,1);if(kk<=0||kk>=1)continue;const R=10+kk*(m.big?62:42);
+      ctx.globalAlpha=(1-kk)*.9;ctx.strokeStyle=m.col;ctx.lineWidth=3*(1-kk)+1;ctx.beginPath();ctx.ellipse(m.x,m.y,R,R*.36,0,0,7);ctx.stroke();}
+    // 地上的光斑
+    ctx.globalAlpha=f*.5;ctx.fillStyle=m.col;ctx.beginPath();ctx.ellipse(m.x,m.y,(m.big?26:18)*f+6,((m.big?26:18)*f+6)*.36,0,0,7);ctx.fill();
+    // 直衝天的光柱（越來越細）
+    const w=(m.big?20:13)*Math.min(1,f*1.4),H=m.h+(m.big?120:80);
+    const g=ctx.createLinearGradient(0,m.y-H,0,m.y);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,m.col);g.addColorStop(1,'#ffffff');
+    ctx.globalAlpha=f*.85;ctx.fillStyle=g;ctx.fillRect(m.x-w/2,m.y-H,w,H);
+    ctx.globalAlpha=f;ctx.fillStyle='#ffffff';ctx.fillRect(m.x-w/6,m.y-H,w/3,H);
+  }
+  B.marks=M.filter(m=>m.age<m.max);
+  ctx.restore();
+}// ---------- 破防盾牌（參考《歧路旅人》的 BREAK）：盾牌數字 = 還要答對幾題 ----------
 function drawShields(t){
   if(!B||B.phase==='intro'&&B.phaseT<.3)return;
   const left=Math.max(0,Math.ceil(B.need-B.segDone-1e-6));
