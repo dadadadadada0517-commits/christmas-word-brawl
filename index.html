@@ -206,17 +206,18 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 .sup .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6)}
 
 /* 對話框（有頭像） */
-#dlg{position:absolute;left:250px;top:78px;width:520px;height:84px;display:none;pointer-events:none;z-index:5}
+/* 支援角色等的對話放在最上面（暫時蓋住血條），不擋戰鬥畫面 */
+#dlg{position:absolute;left:190px;top:3px;width:580px;height:64px;display:none;pointer-events:none;z-index:40}
 #dlg.on{display:block;animation:dlgIn .18s ease-out}
 @keyframes dlgIn{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
-#dlg .box{position:absolute;left:46px;right:0;top:8px;bottom:0;background:rgba(5,8,24,.94);border:2px solid var(--cyan);box-shadow:0 0 14px rgba(56,214,255,.45);padding:8px 14px 6px 76px;transform:skewX(-6deg)}
+#dlg .box{position:absolute;left:34px;right:0;top:6px;bottom:0;background:rgba(5,8,24,.94);border:2px solid var(--cyan);box-shadow:0 0 14px rgba(56,214,255,.45);padding:6px 14px 4px 50px;transform:skewX(-6deg)}
 #dlg.foe .box{border-color:var(--pink);box-shadow:0 0 14px rgba(255,77,122,.45)}
-#dlg .pt{position:absolute;left:0;top:0;width:110px;height:110px;border:3px solid var(--cyan);overflow:hidden;background:#141a33;transform:skewX(-6deg)}
+#dlg .pt{position:absolute;left:0;top:0;width:66px;height:66px;border:3px solid var(--cyan);overflow:hidden;background:#141a33;transform:skewX(-6deg)}
 #dlg.foe .pt{border-color:var(--pink)}
 #dlg .pt img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;transform:skewX(6deg) scale(1.1)}
-#dlg .nmtag{position:absolute;left:124px;top:-4px;background:var(--cyan);color:#06203a;font-weight:900;font-size:13px;padding:0 12px;transform:skewX(-10deg)}
+#dlg .nmtag{position:absolute;left:84px;top:-2px;background:var(--cyan);color:#06203a;font-weight:900;font-size:13px;padding:0 12px;transform:skewX(-10deg)}
 #dlg.foe .nmtag{background:var(--pink);color:#fff}
-#dlg .tx{font-size:18px;font-weight:700;line-height:1.35;color:var(--cream);margin-top:6px;transform:skewX(6deg)}
+#dlg .tx{font-size:18px;font-weight:700;line-height:1.3;color:var(--cream);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:skewX(6deg)}
 
 /* 題目框（右下） */
 #quiz{position:absolute;left:336px;right:8px;bottom:8px;height:150px;background:linear-gradient(#1a2258,#0d1330);border:2px solid #050818;border-radius:6px;box-shadow:0 0 0 2px var(--gold2),0 0 22px rgba(255,178,26,.25)}
@@ -522,7 +523,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261206-crash'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
+  window.BUILD='20261206-low'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
   // 自動更新：手機或「加入主畫面」常常留著舊版網頁。開啟時偷偷問一下伺服器最新版本，不一樣就自動重新載入新版
   try{if(location.protocol.startsWith('http'))fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
     if(v&&v!==window.BUILD&&!sessionStorage.getItem('xwb_upd_'+v)){sessionStorage.setItem('xwb_upd_'+v,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v));}}).catch(()=>{});}catch(e){}

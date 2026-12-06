@@ -1,6 +1,6 @@
 // ============ 聖誕英語大亂鬥：主程式 ============
 'use strict';
-const W=480,H=270,FY0=120,FY1=190,X0=16,X1=464,ROUND_TIME=40;
+const W=480,H=270,FY0=140,FY1=212,X0=16,X1=464,ROUND_TIME=40;
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -271,14 +271,14 @@ function startMatch(team,e){
 function startRound(){
   const D=B.D;
 
-  const pos=B.duel?[[130,154]]:[[112,148],[76,178],[76,118]];
+  const pos=B.duel?[[130,176]]:[[112,170],[76,200],[76,146]];
   B.heroes=B.team.map((d,i)=>{const e=newEnt('hero',Object.assign({},d,{hp:Math.round(d.hp*(B.duel?DUEL.heroHp:.75))}),d.spr,pos[i][0],pos[i][1],1,1);e.cd=rnd(.2,.8);e.slot=i;return e;});
   B.hero=B.heroes[0];
-  const n=B.enemyDefs.length,bpos=B.duel?[[350,154]]:n===1?[[372,148]]:n===2?[[364,124],[392,172]]:[[356,116],[402,148],[356,180]];
+  const n=B.enemyDefs.length,bpos=B.duel?[[350,176]]:n===1?[[372,170]]:n===2?[[364,148],[392,194]]:[[356,144],[402,172],[356,202]];
   B.bosses=B.enemyDefs.map((d,i)=>{const ed=Object.assign({},d,{hp:Math.round(d.hp*D.hp)});const b=newEnt('boss',ed,ed.spr,bpos[i][0],bpos[i][1],-1,1.12);b.spc=D.dashEvery+i*1.3;b.cd=1+i*.5;b.slot=i;return b;});
   B.boss=B.bosses[0];
   B.ents=[...B.heroes,...B.bosses];
-  (B.duel?[]:[[440,130],[440,172]]).forEach(([x,y])=>{const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',x,y,-1,.95);m.spc=rnd(.5,2);B.ents.push(m);});B.projs=[];B.lasers=[];B.parts=[];B.nums=[];B.sums=[];B.pres=null;
+  (B.duel?[]:[[440,152],[440,194]]).forEach(([x,y])=>{const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',x,y,-1,.95);m.spc=rnd(.5,2);B.ents.push(m);});B.projs=[];B.lasers=[];B.parts=[];B.nums=[];B.sums=[];B.pres=null;
   B.meteors=[];B.brokeShown=false;B.shieldFx=0;B.need=D.need;B.segDone=0;B.time=ROUND_TIME;B.minT=D.minEvery*.7;B.presT=5;B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
   B.phase='intro';B.phaseT=0;B.input={x:0,y:0,fire:false,melee:false};B.freeze=false;$('cv').classList.remove('lose');$('endCard').classList.remove('on');
   clearBubbles();clearDlg();B.lastWin=null;if(window.VFX)VFX.clear();
@@ -395,7 +395,7 @@ function useSupport(id){
   const h=B.hero,bo=B.boss;
   if(id==='editor'){const ens=enemies(),tg=ens.length?pick(ens):null,lane=clamp(tg?tg.y:(FY0+FY1)/2,FY0+18,FY1);B.sums.push({type:'editor',t:0,x:X0-20,y:lane,face:1,hitSet:new Set(),phase:'sad'});say('editor','山頂小編',pick(['嗚嗚…雖然我是壯漢，不是撞漢啊！','為什麼又是我…好啦，我撞！','我是壯漢…不是撞漢啦～！']),2.4);return;}
   if(id==='bean')B.sums.push({type:'bean',t:0,x:clamp(h.x-60,X0,X1),y:h.y+2,healed:false});
-  if(id==='cat'){const ens=enemies(),tg=pick(ens),sx=clamp(h.x-26,X0+30,X1-30),sy=clamp(h.y+12,136,FY1);B.sums.push({type:'cat',t:0,x:sx,y:sy,z:0,sx:0,sy:0,tgt:tg,tx:tg?tg.x:sx+120,ty:tg?tg.y:sy,hit:false,face:tg&&tg.x<sx?-1:1});}
+  if(id==='cat'){const ens=enemies(),tg=pick(ens),sx=clamp(h.x-26,X0+30,X1-30),sy=clamp(h.y+12,FY0+16,FY1);B.sums.push({type:'cat',t:0,x:sx,y:sy,z:0,sx:0,sy:0,tgt:tg,tx:tg?tg.x:sx+120,ty:tg?tg.y:sy,hit:false,face:tg&&tg.x<sx?-1:1});}
   if(id==='truck')B.sums.push({type:'truck',t:0,x:-20,y:FY0+6,tx:0,lane:0,hitSet:new Set(),sorry:false,started:false});
   if(id==='robot')B.sums.push({type:'robot',t:0,x:240,y:FY1-6,z:220,fired:false,landed:false});
 }
