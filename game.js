@@ -177,10 +177,13 @@ const PICK_LINES={
 function pickSay(id,lead){
   const L=PICK_LINES[id];if(!L)return;const h=heroById(id);
   const arr=(lead&&L.lead)||L.mate||L.lead;const text=pick(arr);
-  const box=$('confirm');$('cfImg').src=portraitURL(h.spr);box.querySelector('.q').textContent=text;
-  box.querySelector('.s').textContent=h.name+(isDuel()?' 單挑出戰！':lead?' 成為隊長！':' 加入隊伍！');
-  box.querySelector('.bb').style.display='none';box.style.pointerEvents='none';box.style.background='rgba(5,8,24,.35)';box.classList.remove('on');void box.offsetWidth;box.classList.add('on');
-  clearTimeout(box._t);box._t=setTimeout(()=>box.classList.remove('on'),1500);
+  pickBubble(h.spr,text,h.name+(isDuel()?' 單挑出戰！':lead?' 成為隊長！':' 加入隊伍！'),1600);
+}
+// 選角時的小對話框：只蓋在左邊大頭像下方，不擋住角色清單
+function pickBubble(spr,text,sub,ms){
+  let el=$('pickBub');if(!el){el=document.createElement('div');el.id='pickBub';$('select').appendChild(el);}
+  el.innerHTML=`<img src="${portraitURL(spr)}"><div><b>${text}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),ms||1600);
 }
 // 豪鬼主任要連點五次才肯加入，每次講的話都不一樣
 const WITCH_TAPS=['我考卷還沒改完…','這題不是教過了？','我計畫還在寫…','我好想吃雞排…','好啦，就幫你吧！'];
@@ -188,11 +191,8 @@ let witchTaps=0;
 function witchTap(){
   if(!SEL.hero&&!isDuel()){flashInfo('隊長要先選男生（山頂小政）或女生（山頂小薇）喔！');return;}
   const i=Math.min(witchTaps,WITCH_TAPS.length-1);witchTaps++;
-  const box=$('confirm');$('cfImg').src=portraitURL('witch');box.querySelector('.q').textContent=WITCH_TAPS[i];
-  box.querySelector('.s').textContent=i<WITCH_TAPS.length-1?'':isDuel()?'豪鬼主任單挑出戰！':'豪鬼主任加入隊伍！';
-  box.querySelector('.bb').style.display='none';box.style.pointerEvents='none';box.style.background='rgba(5,8,24,.35)';box.classList.remove('on');void box.offsetWidth;box.classList.add('on');
+  pickBubble('witch',WITCH_TAPS[i],i<WITCH_TAPS.length-1?'':isDuel()?'豪鬼主任單挑出戰！':'豪鬼主任加入隊伍！',i<WITCH_TAPS.length-1?1300:1800);
   AUDIO.play(i<WITCH_TAPS.length-1?'click':'summon');
-  clearTimeout(box._t);box._t=setTimeout(()=>box.classList.remove('on'),i<WITCH_TAPS.length-1?1300:1800);
   if(i===WITCH_TAPS.length-1&&isDuel()){witchTaps=0;SEL.hero='witch';SEL.partners=[];refreshSel();return;}
   if(i===WITCH_TAPS.length-1){witchTaps=0;if(SEL.partners.length>=2)SEL.partners.shift();SEL.partners.push('witch');refreshSel();}
 }
@@ -356,9 +356,9 @@ function answer(i){
     q.answered=true;btn.classList.add('good');AUDIO.play('correct');stageShake('L');B.shake=Math.max(B.shake,6);setTimeout(()=>AUDIO.play('star',.5),120);setTimeout(()=>AUDIO.word(o[0]),380);quizFx(true,btn);
     coachSay(B.combo>=2?'cheer':'happy',B.combo>=2?'連續 '+(B.combo+1)+' 題答對！太強了！':pick(['答對了！好棒！','沒錯！就是 '+o[0]+'！','太厲害了！必殺技發射！']),1900);
     B.stats.ok++;B.stats.words.add(o[0]);
-    cutIn(o[0]);
-    if(q.tries===0){B.combo++;addStar(1);powerShot(1);if(B.combo%3===0){addStar(1);say(B.hero.def.spr,B.hero.def.name,'連續答對 '+B.combo+' 題！多一顆星！');}else bubble(B.hero,o[0]+(B.duel?'！必殺技！':'！全隊必殺！'));}
-    else{powerShot(.5);bubble(B.hero,o[0]+'！記住了！');}
+    heroCharge(q.tries===0);
+    if(q.tries===0){B.combo++;addStar(1);powerShot(1);if(B.combo%3===0){addStar(1);callout(B.hero,'連續 '+B.combo+' 題！+1★','#ffe04a');}}
+    else powerShot(.5);
     heroesAlive().forEach(h=>{spawnSparkle(h.x,h.y-30,'#ffe04a',8);const v=Math.round(h.maxhp*(q.tries===0?.1:.05));h.hp=Math.min(h.maxhp,h.hp+v);B.nums.push({x:h.x,y:h.y-40,val:'+'+v,col:'#7dff9a',life:.8});});
     setTimeout(()=>{if(B&&B.q===q)nextQ();},750);
   }else{
@@ -767,7 +767,11 @@ function update(dt){
     if(p.target){const t=p.target;if(t.dead||!fight){p.life=0;continue;}const tz=IH(t.set.idle[0])*scl(t)*.5,dx=t.x-p.x,dy=t.y-p.y,dz=tz-p.z,d=Math.hypot(dx,dy,dz)||1,v=Math.min(420,200+p.spin*400);
       p.x+=dx/d*v*dt;p.y+=dy/d*v*dt;p.z+=dz/d*v*dt;p.vx=dx;
       if(Math.random()<.8)B.parts.push({x:p.x,y:p.y,z:p.z,vx:rnd(-20,20),vy:0,vz:rnd(-20,20),life:.3,max:.3,col:p.col,sz:3,grav:0});
-      if(d<12){fx('hitStar',t.x,ezTop(t));fx('burst',t.x,ezTop(t),{opts:{color:p.col}});if(p.vfx&&window.VFX)VFX.hit(p.vfx);hurt(t,p.dmg,p.x,200,'power');if(!t.dead){t.hurtT=Math.max(t.hurtT,1.1);t.dash=0;t.tele=0;}ring(t.x,t.y,p.col);ring(t.x,t.y,'#ffffff');B.shake=p.big?7:4;B.flashA=p.big?.25:.1;B.flashC=p.col;p.life=0;}
+      if(d<12){fx('hitStar',t.x,ezTop(t));fx('burst',t.x,ezTop(t),{opts:{color:p.col}});fx('explode',t.x,ezTop(t),{scale:p.big?1:.7});if(p.vfx&&window.VFX)VFX.hit(p.vfx);hurt(t,p.dmg,p.x,200,'power');if(!t.dead){t.hurtT=Math.max(t.hurtT,1.1);t.dash=0;t.tele=0;t.vz=Math.max(t.vz||0,p.big?90:50);}ring(t.x,t.y,p.col);ring(t.x,t.y,'#ffffff');
+        for(let k=0;k<18;k++){const a=rnd(0,Math.PI*2);B.parts.push({x:t.x,y:t.y,z:IH(t.set.idle[0])*scl(t)*.5,vx:Math.cos(a)*rnd(90,240),vy:rnd(-20,20),vz:Math.sin(a)*rnd(60,200),life:.45,max:.45,col:pick(['#fff','#ffe04a',p.col]),sz:2,grav:260,type:'streak'});}
+        B.shake=Math.max(B.shake,p.big?12:6);B.hitstop=Math.max(B.hitstop||0,p.big?.12:.06);B.flashA=p.big?.35:.15;B.flashC=p.col;p.life=0;
+        // 每一波必殺只在第一下命中時跳一次大字＋畫面震動，避免太亂
+        if(!(B.volleyHitAt>performance.now()-900)){B.volleyHitAt=performance.now();clashFx({mx:t.x,my:t.y},p.big?'必殺！':'命中！');stageShake(p.big?'L':'M');AUDIO.play('crash',.8);}}
       continue;}
     if(p.kind==='boulder'){p.t+=dt;const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;p.z=p.h0*(1-k)+Math.sin(k*Math.PI)*70;
       if(k>=1){p.z=0;p.life=0;if(fight)boulderLand(p);}continue;}
@@ -1079,7 +1083,7 @@ function teamState(side){ // side: 'hero' or 'foe'，回傳 win / lose / idle
 function chatterTick(dt){
   if(!B||B.phase!=='fight')return;
   B.chatT=(B.chatT==null?2.5:B.chatT)-dt;if(B.chatT>0)return;
-  B.chatT=rnd(1.8,3);
+  B.chatT=rnd(2.8,4.2);
   // 隊友快撐不住時互相打氣
   if(!B.duel&&Math.random()<.3&&allyTalk()){B.chatT+=1.2;return;}
   // 六成的時候是宿敵互嗆（宿命對決的組合更常講）；單挑模式也會講
@@ -1128,7 +1132,7 @@ function duelCut(){
 }
 // 依序講一段對話：seq=[['h','…'],['f','…'],…]
 function talkSeq(a,b,seq){
-  const h=a.kind==='hero'?a:b,f=h===a?b:a,gap=1250;
+  const h=a.kind==='hero'?a:b,f=h===a?b:a,gap=1500;
   seq.forEach(([w,t],i)=>setTimeout(()=>{const e=w==='h'?h:f;if(B&&(B.phase==='fight'||B.phase==='intro')&&!e.dead&&!(w==='h'?f:h).dead)bubble(e,t,bcls(e),e.pairCol||h.pairCol);},i*gap));
   return seq.length*gap;
 }
@@ -1221,8 +1225,10 @@ addEventListener('pointerdown',e=>{
   const x=(e.clientX-r.left)/SCALE,y=(e.clientY-r.top)/SCALE;
   if(x<0||y<0||x>960||y>540)return;
   const btn=e.target&&e.target.closest&&e.target.closest('button,.card,.opt,.sup,.hcard,[data-id]');
-  tapBurst(x,y,!!btn);stageShake(btn?'M':'S');
-  if(B&&MODE==='battle'&&B.shake!=null)B.shake=Math.max(B.shake,btn?3:1.5);
+  tapBurst(x,y,!!btn);
+  // 畫面震動只在戰鬥中按下攻擊／支援／答題時才有（選單、選角不震）
+  const act=MODE==='battle'&&B&&B.phase==='fight'&&e.target.closest&&e.target.closest('.opt,.sup,#hintBtn,[id^="sup_"]');
+  if(act){stageShake('S');B.shake=Math.max(B.shake||0,2);}
 },true);
 // ---------- HD-2D 風格（參考《歧路旅人》）：背景景深、暗角光束、飄浮光點 ----------
 function hdLayers(){
@@ -1261,7 +1267,18 @@ function shieldHitFx(){
     const bb=bossesAlive()[0];if(bb){const p=PROJ(bb.x,bb.y);const t=document.createElement('div');t.className='breakTxt';t.textContent='BREAK!';t.style.left=(p.x*2)+'px';t.style.top=((p.y-40)*2)+'px';$('battle').appendChild(t);setTimeout(()=>t.remove(),1300);}
     B.flashA=.35;B.flashC='#9ad8ff';B.shake=Math.max(B.shake,10);stageShake('L');AUDIO.play('crash',.8);}
 }
-// ---------- 答對時的必殺切入（角色大頭＋招式名，斜斜劃過畫面） ----------
+// ---------- 答對時：每位英雄身上爆出光柱、喊出招式名，然後一起發射必殺 ----------
+function heroCharge(full){
+  if(!B)return;const hs=heroesAlive();
+  hs.forEach((h,i)=>{const col=ATK_COL[h.def.id]||'#ffe04a';
+    setTimeout(()=>{if(!B||h.dead)return;
+      callout(h,ATK_NAME[h.def.id]||'必殺光球！',col);ring(h.x,h.y,col);ring(h.x,h.y,'#ffffff');fx('shock',h.x,h.y,{scale:.6});
+      for(let k=0;k<(full?22:12);k++)B.parts.push({x:h.x+rnd(-10,10),y:h.y+rnd(-3,3),z:rnd(0,8),vx:0,vy:0,vz:rnd(120,260),life:.55,max:.55,col:pick(['#fff',col,'#ffe04a']),sz:2,grav:-60,type:'streak'});
+      h.vz=Math.max(h.vz||0,70);
+    },i*90);});
+  B.flashA=Math.max(B.flashA,full?.3:.15);B.flashC='#ffe04a';B.shake=Math.max(B.shake,full?8:4);
+}
+// ---------- （舊）答對時的必殺切入：使用者覺得會擋住畫面，已不使用 ----------
 function cutIn(word){
   const el=$('cutIn');if(!el||!B)return;const h=B.hero,id=h.def.id||h.def.spr;
   const url=(typeof PORTRAITS!=='undefined'&&PORTRAITS[h.def.spr+'_cheer'])||portraitURL(h.def.spr);
@@ -1272,7 +1289,7 @@ function cutIn(word){
 function enterLines(){
   const all=[...B.heroes,...B.bosses];
   const d0=B.duel?250:2300; // 先讓開場對決字卡演完，再講出場台詞
-  all.forEach((e,i)=>setTimeout(()=>{if(B&&!e.dead){const t=lineFor(e,'enter');if(t)bubble(e,t,e.kind==='hero'?'':'boss');}},d0+i*420));
+  all.forEach((e,i)=>setTimeout(()=>{if(B&&!e.dead){const t=lineFor(e,'enter');if(t)bubble(e,t,e.kind==='hero'?'':'boss');}},d0+i*750));
 }
 
 // ---------- HUD ----------
@@ -1303,9 +1320,11 @@ const BUBS=[];
 function bubble(ent,text,cls,col){
   if(!text||!ent)return;
   for(let i=BUBS.length-1;i>=0;i--)if(BUBS[i].ent===ent){BUBS[i].el.remove();BUBS.splice(i,1);}
+  // 畫面上最多同時兩個對話框：新的一出來，最舊的就收掉（大家輪流講，不會整排擋住角色）
+  while(BUBS.length>=2){const o=BUBS.shift();o.el.remove();}
   if(!ent.set&&ent.type){const m={bean:'bean',cat:'cat',truck:'coach',robot:'robot',editor:'editor'}[ent.type];ent.set=SETS[m];ent.base=SUM_SCALE[m];}
   const el=document.createElement('div');el.className='bub '+(cls||'');el.textContent=text;if(col)el.style.setProperty('--pc',col);$('bubbles').appendChild(el);
-  BUBS.push({el,ent,life:2.2});
+  BUBS.push({el,ent,life:clamp(.9+text.length*.06,1.2,1.8)});
 }
 function clearBubbles(){BUBS.forEach(b=>b.el.remove());BUBS.length=0;}
 

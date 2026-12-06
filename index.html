@@ -14,7 +14,7 @@
 <title>聖誕英語大亂鬥</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E6%BF%80%E7%AA%81%EF%BC%81&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E6%BF%80%E7%AA%81%EF%BC%81%E5%BF%85%E6%AE%BA%E5%91%BD%E4%B8%AD&display=block" rel="stylesheet">
 <style>
 :root{--ink:#fff;--navy:#0d1330;--navy2:#151d45;--cyan:#38d6ff;--cyan2:#1a8ad8;--pink:#ff4d7a;--pink2:#c01848;--gold:#ffd23f;--gold2:#ffb21a;--green:#3fe07a;--cream:#fff7e6}
 *{box-sizing:border-box}
@@ -353,7 +353,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #duelCut.on{gap:16px}
 @keyframes duelRow{0%{transform:translateX(-120%) skewX(-12deg);opacity:0}14%{transform:translateX(0) skewX(-12deg);opacity:1}20%{transform:skewX(0)}82%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(120%)}}
 /* 宿敵互嗆泡泡：比一般泡泡大、外框是組別顏色 */
-.bub.duel{font-size:15px;font-weight:900;border:3px solid var(--pc,#000);box-shadow:0 0 0 2px #050818,0 4px 0 #050818;padding:3px 10px;animation:bubPop .25s ease-out}
+.bub.duel{font-size:13px;font-weight:900;border:2px solid var(--pc,#000);box-shadow:0 0 0 2px #050818,0 3px 0 #050818;padding:2px 8px;animation:bubPop .25s ease-out}
 .bub.duel:after{border-top-color:var(--pc,#000)}
 @keyframes bubPop{0%{transform:translate(-50%,-100%) scale(.3)}70%{transform:translate(-50%,-100%) scale(1.15)}100%{transform:translate(-50%,-100%) scale(1)}}
 #banner{position:absolute;left:0;right:0;top:200px;text-align:center;font-family:'Lilita One','Noto Sans TC';font-size:64px;font-style:italic;color:#fff;-webkit-text-stroke:3px #050818;text-shadow:5px 5px 0 var(--pink);pointer-events:none;display:none;z-index:6}
@@ -370,6 +370,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #confirm .q{transform:skewX(6deg);font-size:28px;font-weight:900;color:#fff}
 #confirm .s{transform:skewX(6deg);font-size:14px;color:#e0c8ff;margin-top:4px}
 #confirm .bb{transform:skewX(6deg);display:flex;gap:12px;margin-top:18px}
+/* 選角小對話框：只在左下角，不擋角色清單 */
+#pickBub{position:absolute;left:18px;top:262px;width:232px;display:none;align-items:center;gap:8px;padding:6px 10px 6px 6px;background:#fff;color:#14183a;border:3px solid #050818;border-radius:12px;box-shadow:0 4px 0 #050818,0 0 0 2px #38d6ff;pointer-events:none;z-index:15}
+#pickBub.on{display:flex;animation:pickPop .22s ease-out both}
+@keyframes pickPop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+#pickBub:after{content:'';position:absolute;left:60px;top:-14px;border:8px solid transparent;border-bottom:8px solid #050818}
+#pickBub img{width:36px;height:36px;border-radius:6px;object-fit:cover;object-position:top;border:2px solid #050818;background:#141a40;flex:none}
+#pickBub b{display:block;font-size:14px;font-weight:900;line-height:1.3}
+#pickBub small{display:block;font-size:11px;font-weight:700;color:#d0306a;margin-top:1px}
 /* 回合結束字卡 */
 #endCard{position:absolute;left:0;right:0;top:150px;height:170px;display:none;z-index:7;pointer-events:none}
 #endCard.on{display:block}
@@ -500,7 +508,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261206-rival'; // 每次上傳新版就改這個，避免瀏覽器用到舊的程式
+  window.BUILD='20261206-fix1'; // 每次上傳新版就改這個，避免瀏覽器用到舊的程式
   const FILES=[['sprites.js',30],['px_sprites.js',1300],['px_sprites2.js',1300],['portraits.js',3],['pxsets.js',5],['lines.js',7],['words.js',3],['audio.js',6],['game.js',100]];
   const TOTAL=FILES.reduce((a,f)=>a+f[1],0)*1.12;let got=0;
   window.LOADER={progress(p){target=Math.max(target,Math.min(100,p));},ready(){target=100;ready=true;}};
