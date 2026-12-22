@@ -493,12 +493,34 @@ function impact(t,w,dir,top,src){
   if(w>1.6){B.flashA=Math.max(B.flashA,.14);B.flashC=t.kind==='hero'?'#ff3050':'#ffffff';}
   if(t.kind==='hero'&&!(B.redAt>performance.now()-350)){B.redAt=performance.now();const v=document.getElementById('screenFlash');if(v)reAnim(v,['bad','good'],'bad');}
 }
+// 普通攻擊打大怪人（2026-12-22）：有用，但打不死。
+// rate：傷害打一折；cap：每回合最多扣「半題」的血；floor：最少留一成題的血，最後一擊要靠答題絕招（power）或支援（sup）
+const CHIP={rate:.1,cap:.5,floor:.1};
+function chipBoss(t,dmg,fromX){
+  const seg=t.maxhp/B.need,now=performance.now(),d=Math.min(dmg*CHIP.rate,seg*CHIP.cap-(t.chip||0),t.hp-seg*CHIP.floor);
+  t.flash=.06;
+  if(d>0){t.hp-=d;t.chip=(t.chip||0)+d;t.chipN=(t.chipN||0)+d;
+    if(t.chipN>=1&&!(t.chipAt>now-250)){const v=Math.floor(t.chipN);t.chipN-=v;t.chipAt=now;B.nums.push({x:t.x+rnd(-5,5),y:t.y-IH(t.set.idle[0])*scl(t)-4,val:String(v),big:false,col:'#ffe9a0',life:.6,age:0,vx:(t.x>=fromX?1:-1)*rnd(10,22)});}
+  }else if(Math.random()<.06)callout(t,pick(['要答題絕招！','快答題！']),'#9ad8ff');
+  if(Math.random()<.25)B.parts.push({x:t.x,y:t.y,z:IH(t.set.idle[0])*scl(t)*.5,vx:0,vy:0,vz:0,life:.3,max:.3,col:'#9ad8ff',type:'ring',grav:0});
+  // 不停頓、不震動（一回合會打中幾十下，每下都停會像卡頓）；聲音限制次數
+  if(!(B.chipSnd>now-180)){B.chipSnd=now;AUDIO.play('hit',softSfx(.45));}
+}
+// 正在唸英文單字時（背景音樂會壓低），打鬥小音效也跟著變小，不蓋掉發音
+const softSfx=v=>AUDIO.cur&&AUDIO.cur.volume<.2?v*.35:v;
+// 彩蛋爆開：每次都有聲音，連續彈跳時限制次數
+function eggBoom(){const now=performance.now();if(B.eggSnd>now-200)return;B.eggSnd=now;sfxCut('crash',softSfx(.4),.5);}
+// 只播音效開頭一小段再淡出（爆炸音效原本 10 秒，連續播會糊成一團）
+function sfxCut(n,v,dur){
+  if(AUDIO.muted)return;const c=AUDIO.ctx,b=AUDIO.buf[n];if(!c||!b){AUDIO.play('melee',v);return;}
+  try{const s=c.createBufferSource(),g=c.createGain(),t=c.currentTime;g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+dur*.4);g.gain.linearRampToValueAtTime(0,t+dur);s.buffer=b;s.connect(g).connect(c.destination);s.start(t,0,dur+.02);}catch(e){}
+}
 function hurt(t,dmg,fromX,kb,src){
   if(t.dead||B.phase!=='fight')return;
   if(t.kind==='hero'){if(t.inv>0)return;t.inv=.35;}
   if(src!=='power')dmg=Math.max(1,Math.round(dmg));
-  if(t.kind==='boss'&&src!=='power'&&src!=='sup'){ // 怪人：普通攻擊打不痛，只有答題絕招（power）和支援攻擊（sup）有效
-    {if(Math.random()<.06)callout(t,pick(['沒效！','打不痛！','要答題絕招！']),'#9ad8ff');t.flash=.06;if(Math.random()<.25)B.parts.push({x:t.x,y:t.y,z:IH(t.set.idle[0])*scl(t)*.5,vx:0,vy:0,vz:0,life:.3,max:.3,col:'#9ad8ff',type:'ring',grav:0});return;}}t.hp-=dmg;t.flash=.1;t.hurtT=.22;t.kb=(kb||60)*(t.x>=fromX?1:-1)*.6;
+  if(t.kind==='boss'&&src!=='power'&&src!=='sup'){chipBoss(t,dmg,fromX);return;}
+  t.hp-=dmg;t.flash=.1;t.hurtT=.22;t.kb=(kb||60)*(t.x>=fromX?1:-1)*.6;
   const top=IH(t.set.idle[0])*scl(t),w=src==='power'?2.6:clamp(dmg/12,.45,2.4),dir=t.x>=fromX?1:-1;
   impact(t,w,dir,top,src);
   B.nums.push({x:t.x+rnd(-4,4),y:t.y-top-4,val:String(Math.max(1,Math.round(dmg))),big:src==='power'||w>1.5,col:t.kind==='hero'?'#ff7070':w>1.5?'#ffb03a':'#ffffff',life:.9,age:0,vx:dir*rnd(15,35)});
@@ -546,7 +568,7 @@ function heroSpecial(e,b,s,z,mx){
     e.atkT=e.atkDur=.32;const p=shotP(e,{x:mx,y:e.y,z,vx:face*520,dmg:dmg*1.3,kind:'needle',vx:face*300,col:'#9ae6e6',pierce:true,slow:true,life:2,r:9,big2:2.3,trail:true});
     for(let i=0;i<6;i++)B.parts.push({x:mx,y:e.y,z,vx:-face*rnd(30,90),vy:rnd(-10,10),vz:rnd(-10,10),life:.3,max:.3,col:'#c8ffff',sz:2,grav:0});AUDIO.play('beam',.35);return true;}
   if(id==='bunny'){ // 長耳族老師：彈跳彩蛋
-    const t=nearestBoss(e)||enemies()[0];if(!t)return true;eggTo(e.x+face*8,e.y,IH(e.set.idle[0])*s*.7,t,dmg*.9,3,new Set());AUDIO.play('shot',.4);return true;}
+    const t=nearestBoss(e)||enemies()[0];if(!t)return true;eggTo(e.x+face*8,e.y,IH(e.set.idle[0])*s*.7,t,dmg*.9,3,new Set());AUDIO.play('shot',.6);return true;}
   if(id==='chief'){ // 校長：雷射眼
     e.atkT=e.atkDur=1.05;e.lockT=1.05;const ey=IH(e.set.idle[0])*s*.82,ex=e.x+face*IW(e.set.idle[0])*s*.12;B.lasers.push({owner:e,x0:ex,x1:ex,y:e.y,z:ey,eyes:true,glow:true,col:'#ff2a4a',life:.3,max:.3});
     const hit=enemies().filter(t=>(t.x-e.x)*face>0&&Math.abs(t.y-e.y)<16);
@@ -728,7 +750,7 @@ function powerShot(k){
   const shots=[],cnt=Math.max(bs.length,team.length);
   for(let j=0;j<cnt;j++)shots.push({e:team[j%team.length],t:bs[j%bs.length]});
   // 每答對一題，每個怪人扣 maxhp/need（答錯過再答對 k=.5 扣一半）；剩的血不夠扣就直接打倒
-  bs.forEach(t=>{const cut=t.maxhp*k/B.need,kill=t.hp<=cut+1,mine=shots.filter(o=>o.t===t);const per=(kill?t.hp:cut)/mine.length;mine.forEach((o,i)=>o.dmg=per+(kill&&i===mine.length-1?5:0));});
+  bs.forEach(t=>{const cut=t.maxhp*k/B.need,kill=t.hp<=cut+Math.max(1,t.maxhp/B.need*.05),mine=shots.filter(o=>o.t===t);const per=(kill?t.hp:cut)/mine.length;mine.forEach((o,i)=>o.dmg=per+(kill&&i===mine.length-1?5:0));});
   shots.forEach((o,i)=>{const e=o.e,t=o.t,s=scl(e);e.stunT=0;e.face=t.x>=e.x?1:-1;e.atkT=e.atkDur=.32;e.atkKind='shoot';
     setTimeout(()=>{if(!B||t.dead)return;const src=e.dead?team.find(x=>!x.dead)||e:e;B.projs.push({team:'p',x:src.x+src.face*IW(src.set.idle[0])*s*.4,y:src.y,z:IH(src.set.idle[0])*s*.55,vx:src.face*200,vy:0,dmg:o.dmg,kind:'power',col:src.def.beam.col,life:3,r:10,target:t,hitSet:new Set(),spin:0,big:k>=1});const pp=B.projs[B.projs.length-1];pp.vfx=fx('power',pp.x,pp.y-pp.z,{follow:{get x(){return pp.x},get y(){return pp.y-pp.z},get dead(){return pp.life<=0}},dir:src.face,opts:{color:src.def.beam.col}});AUDIO.play('beam',.6);},i*110);
   });
@@ -855,7 +877,7 @@ function update(dt){
     if(p.kind==='boulder'){p.t+=dt;const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;p.z=p.h0*(1-k)+Math.sin(k*Math.PI)*70;
       if(k>=1){p.z=0;p.life=0;if(fight)boulderLand(p);}continue;}
     if(p.kind==='egg2'){p.t+=dt;if(p.tgt&&!p.tgt.dead){p.tx=p.tgt.x;p.ty=p.tgt.y;}const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;p.z=p.h0*(1-k)+Math.sin(k*Math.PI)*70+12*k;
-      if(k>=1){p.life=0;if(!fight)continue;const t=p.tgt;fx('burst',p.x,p.y-12,{scale:.7,opts:{color:pick(['#ff9ac0','#9ad8ff','#fff08a','#a8f0a8'])}});ring(p.x,p.y,'#ffd0e8');
+      if(k>=1){p.life=0;if(!fight)continue;const t=p.tgt;eggBoom();fx('burst',p.x,p.y-12,{scale:.7,opts:{color:pick(['#ff9ac0','#9ad8ff','#fff08a','#a8f0a8'])}});ring(p.x,p.y,'#ffd0e8');
         for(let i=0;i<10;i++)B.parts.push({x:p.x,y:p.y,z:12,vx:rnd(-80,80),vy:rnd(-10,10),vz:rnd(20,80),life:.5,max:.5,col:pick(['#ff9ac0','#9ad8ff','#fff08a','#a8f0a8']),sz:2,grav:180});
         if(t&&!t.dead){hurt(t,p.dmg,p.x,90);p.done.add(t);}
         enemies().forEach(o=>{if(o!==t&&Math.hypot(o.x-p.x,(o.y-p.y)*1.6)<26)hurt(o,p.dmg*.5,p.x,60);});
@@ -1534,8 +1556,8 @@ function fzSky(t,dt){if(window.LOWFX===2)return;ctx.save();ctx.imageSmoothingEna
 // ---------- 主迴圈 ----------
 // 自動偵測：戰鬥中連續 2 秒平均低於約 40fps，就切換成低特效模式（手機、平板常用）
 const FPSM={t:0,n:0};
-function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx_20261222-fancy6',on===2?'2':on?'1':'0');}catch(e){}}
-try{const v=localStorage.getItem('xwb_lowfx_20261222-fancy6');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
+function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx_20261222-fancy7',on===2?'2':on?'1':'0');}catch(e){}}
+try{const v=localStorage.getItem('xwb_lowfx_20261222-fancy7');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
 // 防當機：任何一個小錯誤都不能讓整個遊戲停住。錯誤記在 localStorage（xwb_errs），方便之後查原因
 const ERRLOG=[];
 function logErr(where,e){try{const s=new Date().toISOString().slice(5,19)+' '+where+' '+(e&&e.message||e)+' '+((e&&e.stack)||'').split('\n').slice(1,3).join(' ').replace(/\s+/g,' ').slice(0,200);

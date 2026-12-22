@@ -588,7 +588,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
     ['⚔️','遊戲規則','英雄會自動戰鬥！你只要專心回答聖誕英文單字題。'],
     ['✅','答對了','所有英雄一起放出「必殺光球」追著敵人打，還會拿到一顆星星、補一點血！'],
     ['❌','答錯了','英雄會頭昏一下不能動，要看清楚再作答喔！'],
-    ['👹','打倒怪人','小怪用普通攻擊就能打倒；大怪人只怕「答題絕招」和「支援攻擊」！打倒所有怪人就勝利。'],
+    ['👹','打倒怪人','小怪用普通攻擊就能打倒；大怪人會被普通攻擊慢慢扣血，但最後一定要靠「答題絕招」或「支援攻擊」才能打倒！'],
     ['⏱️','倒數時間','中等每題 10 秒、困難每題 6 秒；簡單不限時間，慢慢想沒關係。'],
     ['🙋','求救提示','想不出來就按「求救提示」，老師會幫你提示；按鈕一閃一閃就是在提醒你！'],
     ['👦👧','選角色','先選隊長「山頂小政」或「山頂小薇」，再挑兩位夥伴，三人一起出戰！'],
@@ -623,7 +623,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261222-quiz'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
+  window.BUILD='20261222-chip'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
   // 自動更新：手機或「加入主畫面」常常留著舊版網頁。開啟時偷偷問一下伺服器最新版本，不一樣就自動重新載入新版
   try{if(location.protocol.startsWith('http'))fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
     if(v&&v!==window.BUILD&&!sessionStorage.getItem('xwb_upd_'+v)){sessionStorage.setItem('xwb_upd_'+v,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v));}}).catch(()=>{});}catch(e){}
