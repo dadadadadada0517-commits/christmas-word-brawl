@@ -1466,7 +1466,7 @@ function loop(ts){
   const gap=window.LOWFX===2?1000/30:1000/60;nextFrameT=ts-nextFrameT>50?ts+gap:nextFrameT+gap;
   const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;FDT=Math.min(.1,raw)||1/60;
   // 戰鬥中 2 秒內平均低於約 48fps，或卡頓（一幀超過 0.06 秒）出現 5 次以上，就自動切換成低特效模式
-  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&window.LOWFX!==2&&raw>0&&raw<.3){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(!window.LOWFX){if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);}else{FPSM.bad=FPSM.t/FPSM.n>1/38||FPSM.slow>=8?(FPSM.bad||0)+1:0;if(FPSM.bad>=2)setLowFx(2);} /* 低特效還是慢（連續 4 秒低於 38fps）→ 流暢模式 */FPSM.t=FPSM.n=FPSM.slow=0;}}
+  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&window.LOWFX!==2&&raw>0&&raw<1){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(FPSM.n/FPSM.t<22&&FPSM.slow/FPSM.n>.6)setLowFx(2); /* 大部分的格子都很慢（不是只頓一下）→ 不用一級一級降，直接進流暢模式 */else if(!window.LOWFX){if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);}else{FPSM.bad=FPSM.t/FPSM.n>1/38||FPSM.slow>=8?(FPSM.bad||0)+1:0;if(FPSM.bad>=2)setLowFx(2);} /* 低特效還是慢（連續 4 秒低於 38fps）→ 流暢模式 */FPSM.t=FPSM.n=FPSM.slow=0;}}
   try{if(!document.hidden&&MODE==='battle')update(dt);}catch(e){logErr('update',e);}
   try{render();}catch(e){logErr('render',e);try{for(let i=0;i<30;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}
   try{hud();}catch(e){logErr('hud',e);}
