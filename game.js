@@ -7,9 +7,9 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 const DIFF={
-  easy:{wins:1,qTime:0,need:3,foes:1,name:'簡單',grade:'低年級',hp:.8,atk:1.25,cd:1.6,react:.55,minEvery:9,minMax:2,minSpd:62,presP:.07,hints:3,opts:3,dashEvery:6},
-  mid:{qTime:10,need:4,foes:2,name:'中等',grade:'中年級',hp:1,atk:1.05,cd:1.3,react:.35,minEvery:6.5,minMax:2,minSpd:74,presP:.16,hints:2,opts:3,dashEvery:4.8},
-  hard:{qTime:6,need:5,foes:3,name:'困難',grade:'高年級',hp:1.1,atk:1.05,cd:1.05,react:.18,minEvery:4.2,minMax:2,minSpd:88,presP:.3,hints:1,opts:4,dashEvery:3.8},
+  easy:{wins:1,qTime:0,need:3,foes:1,name:'簡單',grade:'低年級',hp:.8,atk:1.25,cd:1.6,react:.55,minEvery:9,minMax:2,minSpd:62,presP:.15,hints:3,opts:3,dashEvery:6},
+  mid:{qTime:10,need:4,foes:2,name:'中等',grade:'中年級',hp:1,atk:1.05,cd:1.3,react:.35,minEvery:6.5,minMax:2,minSpd:74,presP:.45,hints:2,opts:3,dashEvery:4.8},
+  hard:{qTime:6,need:5,foes:3,name:'困難',grade:'高年級',hp:1.1,atk:1.05,cd:1.05,react:.18,minEvery:4.2,minMax:2,minSpd:88,presP:.8,hints:1,opts:4,dashEvery:3.8},
 };
 
 const HEROES=[
@@ -281,7 +281,7 @@ function startRound(){
   B.boss=B.bosses[0];
   B.ents=[...B.heroes,...B.bosses];
   (B.duel?[]:[[440,152],[440,194]]).forEach(([x,y])=>{const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',x,y,-1,.95);m.spc=rnd(.5,2);B.ents.push(m);});B.projs=[];B.lasers=[];B.parts=[];B.nums=[];B.sums=[];B.pres=null;
-  B.meteors=[];B.brokeShown=false;B.shieldFx=0;B.need=D.need;B.segDone=0;B.time=ROUND_TIME;B.minT=D.minEvery*.7;B.presT=5;B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
+  B.meteors=[];B.brokeShown=false;B.shieldFx=0;B.need=D.need;B.segDone=0;B.time=ROUND_TIME;B.minT=D.minEvery*.7;B.presT=!B.duel&&Math.random()<D.presP?rnd(4,8):1e9;/* 怪獸社長：每回合抽一次（簡單 15%、中等 45%、困難 80%），抽中就在開打後 4～8 秒出現 */B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
   B.phase='intro';B.phaseT=0;B.input={x:0,y:0,fire:false,melee:false};B.freeze=false;$('cv').classList.remove('lose');$('endCard').classList.remove('on');
   clearBubbles();clearDlg();B.lastWin=null;if(window.VFX)VFX.clear();
   AUDIO.bgm(battleTrack());
@@ -802,7 +802,7 @@ function update(dt){
       if(!p.cast&&p.t<5){p.cast=true;p.anim=0;say('president','怪獸社長','絕招！怪獸流星雨——！');B.flashA=.6;B.flashC='#2a0040';AUDIO.play('president');B.shake=6;
         B.meteors=B.meteors.filter(m=>m.team==='p');const hs=heroesAlive();for(let i=0;i<14;i++){const h=i%2===0&&hs.length?pick(hs):null;B.meteors.push({x:h?clamp(h.x+rnd(-34,34),X0,X1):rnd(30,450),y:h?clamp(h.y+rnd(-14,14),FY0,FY1):rnd(FY0,FY1),t:.9+i*.13,big:false});}}
       if(p.t<=0&&!p.leaving){p.leaving=true;p.t=99;bubble(p,'今天就到這裡…撤退！','boss');setTimeout(()=>{if(B&&B.pres===p){B.pres=null;if(B.phase==='fight')AUDIO.bgm(battleTrack());}},600);}}
-    else if(!B.duel){B.presT-=dt;if(B.presT<=0){B.presT=5;if(Math.random()<B.D.presP){
+    else if(!B.duel){B.presT-=dt;if(B.presT<=0){B.presT=1e9;{
       {const px=rnd(300,440);fx('gate',px,FY0+36,{scale:.7});}
       B.pres={kind:'pres',set:SETS.president,x:rnd(300,440),y:FY0+36,z:0,face:-1,t:8,anim:0,base:1.05,size:1,alpha:0};
       AUDIO.play('president');AUDIO.bgm('boss');say('president','怪獸社長',pick(PRES_LINES));B.flashA=.5;B.flashC='#6a20a0';}}}
