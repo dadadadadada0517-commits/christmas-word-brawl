@@ -1449,7 +1449,7 @@ function setupInput(){
 
 // ---------- 華麗特效（2026-12-22）：雪花魔法陣、彩色星光、連續答對升級、勝利煙火 ----------
 // 全部用程式畫，沒有圖檔（不增加流量）。圖樣只在第一次用到時畫一次，之後每格只貼圖。
-// 低特效（LOWFX=true）數量減半，流暢模式（LOWFX=2）完全不畫。
+// 低特效（LOWFX=true）只留勝利煙火，流暢模式（LOWFX=2）完全不畫。
 const FZ={sig:[],sp:[],fw:[],next:0,end:0,dark:0,lite:false};
 const FZC=['#ff5a7a','#ffa53a','#ffe66a','#62f08c','#5ad0ff','#b98aff'];
 const FZI={};
@@ -1466,7 +1466,7 @@ const fzDot=col=>fzMake('dt'+col,24,(g,h)=>{const r=g.createRadialGradient(0,0,0
 const fzSnow=col=>fzMake('sn'+col,48,(g,h)=>{g.shadowColor=col;g.shadowBlur=6;g.strokeStyle=col;g.lineWidth=5;fzFlake(g,h*.78,2);g.shadowBlur=0;g.strokeStyle='#fff';g.lineWidth=2;fzFlake(g,h*.78,2);});
 // 省量：低特效，或偵測到速度開始變慢（FZ.lite，見主迴圈）
 const fzLite=()=>!!window.LOWFX||FZ.lite;
-const fzOff=()=>window.LOWFX===2||!B;
+const fzOff=()=>!!window.LOWFX||!B; // 低特效、流暢模式：戰鬥中的華麗特效全關，速度和正式版一樣（只留勝利煙火）
 const fzTier=()=>B.combo>=3?3:B.combo>=2?2:1; // 連續答對越多題越華麗
 function fzSig(x,y,col,R,max,ent){if(fzOff())return;if(FZ.sig.length>=(fzLite()?4:7))FZ.sig.shift();FZ.sig.push({x,y,col,R,max,ent,age:0,dir:Math.random()<.5?1:-1});}
 function fzSpark(o){const cap=fzLite()?14:42;if(FZ.sp.length>=cap)FZ.sp.shift();o.age=0;o.rot=rnd(0,6);o.vr=rnd(-5,5);FZ.sp.push(o);}
@@ -1535,7 +1535,7 @@ function loop(ts){
   const gap=window.LOWFX===2?1000/30:1000/60;nextFrameT=ts-nextFrameT>50?ts+gap:nextFrameT+gap;
   const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;FDT=Math.min(.1,raw)||1/60;
   // 戰鬥中 2 秒內平均低於約 48fps，或卡頓（一幀超過 0.06 秒）出現 5 次以上，就自動切換成低特效模式
-  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&window.LOWFX!==2&&raw>0&&raw<.3){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(!window.LOWFX){if(FPSM.t/FPSM.n>1/54||FPSM.slow>=2)FZ.lite=true; /* 開始變慢：先收掉華麗特效 */if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);}else{FPSM.bad=FPSM.t/FPSM.n>1/38||FPSM.slow>=8?(FPSM.bad||0)+1:0;if(FPSM.bad>=2)setLowFx(2);} /* 低特效還是慢（連續 4 秒低於 38fps）→ 流暢模式 */FPSM.t=FPSM.n=FPSM.slow=0;}}
+  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&window.LOWFX!==2&&raw>0&&raw<1){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(FPSM.n/FPSM.t<22&&FPSM.slow/FPSM.n>.6)setLowFx(2); /* 大部分的格子都很慢（不是只頓一下）→ 不用一級一級降，直接進流暢模式 */else if(!window.LOWFX){if(FPSM.t/FPSM.n>1/54||FPSM.slow>=2)FZ.lite=true; /* 開始變慢：先收掉華麗特效 */if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);}else{FPSM.bad=FPSM.t/FPSM.n>1/38||FPSM.slow>=8?(FPSM.bad||0)+1:0;if(FPSM.bad>=2)setLowFx(2);} /* 低特效還是慢（連續 4 秒低於 38fps）→ 流暢模式 */FPSM.t=FPSM.n=FPSM.slow=0;}}
   try{if(!document.hidden&&MODE==='battle')update(dt);}catch(e){logErr('update',e);}
   try{render();}catch(e){logErr('render',e);try{for(let i=0;i<30;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}
   try{hud();}catch(e){logErr('hud',e);}
