@@ -543,6 +543,27 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #battle.q4 #qText{top:12px;height:46px}
 #battle.q4 #opts{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;height:98px;gap:9px 12px;bottom:12px}
 #battle.q4 #coachTalk{bottom:186px}
+/* 2026-12-22 題目區放最上層：被打到的紅光、答對的金光、速度線都在它後面，不會蓋到字 */
+#quiz{z-index:8}#coachTalk,#supCol{z-index:9}
+.sup:nth-child(3) .tip{left:50%;margin-left:-95px}.sup:nth-child(3) .tip:after{left:88px}.sup:nth-child(n+4) .tip{left:auto;right:0}.sup:nth-child(n+4) .tip:after{left:auto;right:22px}
+/* 選項：白底、黑邊、黑字（對比最大）；紅綠黃藍留在編號和底邊 */
+.opt:nth-child(n){background:#fff;border:3px solid #050818;color:#0b0d18;text-shadow:none}
+.opt:after{display:none}
+.opt:nth-child(1){box-shadow:0 5px 0 #d81e3c}.opt:nth-child(2){box-shadow:0 5px 0 #1fa850}.opt:nth-child(3){box-shadow:0 5px 0 #f5a800}.opt:nth-child(4){box-shadow:0 5px 0 #2a8ae0}
+.opt:nth-child(1) .k{background:#d81e3c;color:#fff}.opt:nth-child(2) .k{background:#178a40;color:#fff}.opt:nth-child(3) .k{background:#f5a800;color:#0b0d18}.opt:nth-child(4) .k{background:#2a78d0;color:#fff}
+.opt.bad:nth-child(n){color:#e8ebf8}.opt.bad:nth-child(n) .k{background:#5a5e78;color:#fff}
+/* 按了求救提示：正確答案明顯發光、放大一點、抖動，提醒來點它（只動 transform／opacity，不會卡） */
+.opt.hint:not(.good):not(.bad){z-index:2;animation:hintCall 1s ease-in-out infinite;box-shadow:0 0 0 4px #ff8a00,0 0 18px 7px #ffe04a!important}
+.opt.hint:not(.good):not(.bad):after{display:block;left:-9px;right:-9px;top:-9px;bottom:-9px;height:auto;border-radius:22px;background:none;box-shadow:0 0 14px 5px #fff6b0;animation:hintPulse .4s ease-in-out infinite alternate}
+@keyframes hintCall{0%,60%,100%{transform:scale(1.04)}10%{transform:scale(1.09) rotate(-1.8deg)}20%{transform:scale(1.09) rotate(1.8deg)}30%{transform:scale(1.09) rotate(-1.8deg)}40%{transform:scale(1.09) rotate(1.8deg)}50%{transform:scale(1.09)}}
+@keyframes hintPulse{from{opacity:.15}to{opacity:1}}
+/* 求救按鈕：平常輕輕放大；倒數快到時變大、變紅、抖動。都從右下角往左上長，不會碰到下面的選項；小字改放在按鈕上面 */
+#hintBtn{transform-origin:100% 100%}
+#hintBtn.nudge{animation:nudge2 1s ease-in-out infinite;box-shadow:0 0 0 3px #ffe36a,0 -8px 16px 2px rgba(255,227,106,.7)!important}
+#hintBtn.nudge:after{content:"👇 按我求救！";bottom:auto;top:-25px;right:0;background:#050818;border:2px solid #ffe36a;border-radius:10px;padding:0 8px;line-height:17px;text-shadow:none}
+#hintBtn.nudge.near{animation:nearCall .7s ease-in-out infinite;background:linear-gradient(#ff5a76,#c0102e)!important;box-shadow:0 0 0 3px #ffe36a,0 -12px 18px 3px rgba(255,80,110,.95)!important}
+@keyframes nudge2{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes nearCall{0%,100%{transform:translateY(-7px) scale(1.24)}15%,45%{transform:translateY(-7px) scale(1.3) rotate(1.8deg)}30%,60%{transform:translateY(-7px) scale(1.3) rotate(-1.8deg)}75%{transform:translateY(-7px) scale(1.24)}}
 </style>
 </head>
 <body>
@@ -602,7 +623,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261222-fancy5'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
+  window.BUILD='20261222-fancy6'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
   // 自動更新：手機或「加入主畫面」常常留著舊版網頁。開啟時偷偷問一下伺服器最新版本，不一樣就自動重新載入新版
   try{if(location.protocol.startsWith('http'))fetch('version_fancy.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
     if(v&&v!==window.BUILD&&!sessionStorage.getItem('xwb_upd_'+v)){sessionStorage.setItem('xwb_upd_'+v,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v));}}).catch(()=>{});}catch(e){}
@@ -734,7 +755,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 
 <script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
 <script type="module" src="stage3d.mjs"></script>
-<script type="module" src="vfx_fancy.mjs?v=20261222-fancy5"></script>
+<script type="module" src="vfx_fancy.mjs?v=20261222-fancy6"></script>
 <!-- sprites.js / px_sprites.js / portraits.js / pxsets.js / lines.js / words.js / audio.js / game.js 由讀取畫面依序載入 -->
 <div id="fpsBox" style="position:fixed;left:4px;top:46%;z-index:99999;pointer-events:none;font:bold 12px/1.4 sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:5px">華麗試玩版</div>
 <script>(()=>{let n=0,last=0,low=999,hook=false,rl=performance.now(),pp=null,t1=0,t2=0,p1=0,p2=0,p3=0,rf=0;(function q(){rf++;requestAnimationFrame(q);})();setInterval(()=>{if(!hook&&typeof render==='function'){const r=render;window.render=function(){n++;const w=performance.now(),g=w-rl;rl=w;try{const p=MODE==='battle'&&B&&B.pres;if(p&&p!==pp){pp=p;t1=w;t2=0;}if(p&&p.cast&&!t2)t2=w;if(t1&&w-t1<1200&&g<2000)p1=Math.max(p1,g);if(MODE==='battle'&&B&&B.sums&&g<2000&&B.sums.some(m=>m.type==='robot'))p3=Math.max(p3,g);if(t2&&w-t2<3500&&g<2000)p2=Math.max(p2,g);}catch(e){}return r.apply(this,arguments);};hook=true;}

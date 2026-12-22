@@ -7,7 +7,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 const DIFF={
-  easy:{wins:1,qTime:0,need:3,foes:1,name:'簡單',grade:'低年級',hp:.8,atk:1.25,cd:1.6,react:.55,minEvery:9,minMax:2,minSpd:62,presP:.15,presAt:[14,20],hints:3,opts:3,dashEvery:6},
+  easy:{wins:1,time:30,qTime:0,need:3,foes:1,name:'簡單',grade:'低年級',hp:.8,atk:1.25,cd:1.6,react:.55,minEvery:9,minMax:2,minSpd:62,presP:.15,presAt:[14,20],hints:3,opts:3,dashEvery:6},
   mid:{qTime:10,need:4,foes:2,name:'中等',grade:'中年級',hp:1,atk:1.05,cd:1.3,react:.35,minEvery:6.5,minMax:2,minSpd:74,presP:.45,hints:2,opts:3,dashEvery:4.8},
   hard:{qTime:6,need:5,foes:3,name:'困難',grade:'高年級',hp:1.1,atk:1.05,cd:1.05,react:.18,minEvery:4.2,minMax:2,minSpd:88,presP:.8,hints:1,opts:4,dashEvery:3.8},
 };
@@ -281,7 +281,7 @@ function startRound(){
   B.boss=B.bosses[0];
   B.ents=[...B.heroes,...B.bosses];
   (B.duel?[]:[[440,152],[440,194]]).forEach(([x,y])=>{const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',x,y,-1,.95);m.spc=rnd(.5,2);B.ents.push(m);});B.projs=[];B.lasers=[];B.parts=[];B.nums=[];B.sums=[];B.pres=null;
-  B.meteors=[];B.brokeShown=false;B.shieldFx=0;B.need=D.need;B.segDone=0;B.time=ROUND_TIME;B.minT=D.minEvery*.7;B.presT=!B.duel&&Math.random()<D.presP?rnd(...(D.presAt||[4,8])):1e9;/* 怪獸社長：每回合抽一次（簡單 15%、中等 45%、困難 80%），抽中就在開打後 4～8 秒出現（簡單 14～20 秒） */warmUp();if(B.presT<1e8)presPrep();B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
+  B.meteors=[];B.brokeShown=false;B.shieldFx=0;B.need=D.need;B.segDone=0;B.time=D.time||ROUND_TIME;/* 簡單組一回合 30 秒，其他 40 秒 */B.minT=D.minEvery*.7;B.presT=!B.duel&&Math.random()<D.presP?rnd(...(D.presAt||[4,8])):1e9;/* 怪獸社長：每回合抽一次（簡單 15%、中等 45%、困難 80%），抽中就在開打後 4～8 秒出現（簡單 14～20 秒） */warmUp();if(B.presT<1e8)presPrep();B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
   B.phase='intro';B.phaseT=0;B.input={x:0,y:0,fire:false,melee:false};B.freeze=false;$('cv').classList.remove('lose');$('endCard').classList.remove('on');
   clearBubbles();clearDlg();B.lastWin=null;if(window.VFX)VFX.clear();
   AUDIO.bgm(battleTrack());
@@ -1418,7 +1418,7 @@ function hud(){
   B.heroes.forEach((h,i)=>setCard('tm'+i,h));B.bosses.forEach((b,i)=>setCard('fo'+i,b));
   const left=needLeft();setH($('needBox'),left>0?`再答對 <b>${left}</b> 題或叫支援，打倒怪人！`:'怪人倒下了！');
   setT($('roundLbl'),'ROUND '+B.round);
-  dlgTick();coachTick();{const qb=$('qbar');if(qb)qb.classList.toggle('low',!!(B.q&&B.D.qTime&&!B.q.answered&&B.q.tLeft<2));}{const q=B.q,hb=$('hintBtn');if(hb&&q){q.age=(q.age||0)+FDT;const stuck=B.phase==='fight'&&!q.answered&&!q.hinted&&B.hintsLeft>0&&(q.tries>=1||q.age>7||(B.D.qTime&&q.tLeft<3)||B.time<12);hb.classList.toggle('nudge',stuck);}}
+  dlgTick();coachTick();{const qb=$('qbar');if(qb)qb.classList.toggle('low',!!(B.q&&B.D.qTime&&!B.q.answered&&B.q.tLeft<2));}{const q=B.q,hb=$('hintBtn');if(hb&&q){q.age=(q.age||0)+FDT;const stuck=B.phase==='fight'&&!q.answered&&!q.hinted&&B.hintsLeft>0&&(q.tries>=1||q.age>7||(B.D.qTime&&q.tLeft<3)||B.time<12);hb.classList.toggle('nudge',stuck);hb.classList.toggle('near',stuck&&((B.D.qTime&&q.tLeft<3)||B.time<=10)); /* 倒數快到：求救按鈕變大、抖動 */}}
   const tm=Math.ceil(B.time);setT($('timer'),String(tm));$('timer').classList.toggle('low',tm<=10);
   setH($('stars'),'支援星星 <i>'+'★'.repeat(B.stars)+'</i><s>'+'★'.repeat(6-B.stars)+'</s>');
   SUPS.forEach(s=>{const el=$('sup_'+s.id),cd=B.supCd[s.id]||0,busy=s.id!=='atk'&&B.sums.some(m=>m.type===s.id);
