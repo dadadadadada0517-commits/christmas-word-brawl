@@ -352,14 +352,14 @@ function nextQ(){
   opts.sort(()=>Math.random()-.5);
   B.q={w,opts,answered:false,tries:0,lock:0,hinted:false,tLeft:B.D.qTime};let qb=$('qbar');if(!qb){qb=document.createElement('div');qb.id='qbar';qb.innerHTML='<i></i>';$('quiz').appendChild(qb);}qb.style.display=B.D.qTime?'block':'none';
   const qt=$('qText');
-  qt.innerHTML=(w[2]?`<span class="emo">${w[2]}</span>`:'')+`<span class="zh">${w[1]}</span><span class="lv">${B.D.grade}｜選出正確的英文</span>`;
+  qt.innerHTML=(w[2]?`<span class="emo">${w[2]}</span>`:'')+`<span class="zh">${w[1]}</span><span class="lv">${B.D.grade}<br>選出正確的英文</span>`;
   const box=$('opts');box.innerHTML='';[qt,box].forEach(el=>{el.classList.remove('qin');void el.offsetWidth;el.classList.add('qin');});
   // 4 個選項（困難）排成 2x2，每個按鈕比較寬、字比較大
   $('battle').classList.toggle('q4',n>3);
   opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';const two=n<4&&o[0].length>12&&o[0].includes(' ');b.innerHTML='<span class="k">'+(i+1)+'</span>'+(two?'<span class="ft" style="display:inline-block;line-height:.95;text-align:center">'+o[0].replace(' ','<br>')+'</span>':o[0]); /* 太長的（gingerbread man）排成兩行，字才夠大 */
     b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();answer(i);};box.appendChild(b);});
   // 字自動縮到剛好一行放得下（中文題目最大 36px、英文選項最大 30px），不會斷行、不會被擋住
-  const zh=qt.querySelector('.zh');if(zh)fitText(zh,36,18,w[2]?0:36);
+  const zh=qt.querySelector('.zh');if(zh)fitText(zh,n>3?34:36,18,w[2]?0:36);
   [...box.children].forEach(b=>fitText(b,n>3?30:b.querySelector('.ft br')?25:28,13));
   $('combo').textContent=B.combo>=2?'連續答對 x'+B.combo:'';
 }
@@ -1556,8 +1556,8 @@ function fzSky(t,dt){if(window.LOWFX===2)return;ctx.save();ctx.imageSmoothingEna
 // ---------- 主迴圈 ----------
 // 自動偵測：戰鬥中連續 2 秒平均低於約 40fps，就切換成低特效模式（手機、平板常用）
 const FPSM={t:0,n:0};
-function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx_20261222-fancy7',on===2?'2':on?'1':'0');}catch(e){}}
-try{const v=localStorage.getItem('xwb_lowfx_20261222-fancy7');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
+function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx_20261222-fancy8',on===2?'2':on?'1':'0');}catch(e){}}
+try{const v=localStorage.getItem('xwb_lowfx_20261222-fancy8');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
 // 防當機：任何一個小錯誤都不能讓整個遊戲停住。錯誤記在 localStorage（xwb_errs），方便之後查原因
 const ERRLOG=[];
 function logErr(where,e){try{const s=new Date().toISOString().slice(5,19)+' '+where+' '+(e&&e.message||e)+' '+((e&&e.stack)||'').split('\n').slice(1,3).join(' ').replace(/\s+/g,' ').slice(0,200);

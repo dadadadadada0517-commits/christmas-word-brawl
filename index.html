@@ -564,6 +564,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #hintBtn.nudge.near{animation:nearCall .7s ease-in-out infinite;background:linear-gradient(#ff5a76,#c0102e)!important;box-shadow:0 0 0 3px #ffe36a,0 -12px 18px 3px rgba(255,80,110,.95)!important}
 @keyframes nudge2{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes nearCall{0%,100%{transform:translateY(-7px) scale(1.24)}15%,45%{transform:translateY(-7px) scale(1.3) rotate(1.8deg)}30%,60%{transform:translateY(-7px) scale(1.3) rotate(-1.8deg)}75%{transform:translateY(-7px) scale(1.24)}}
+/* 2026-12-22b 題目區的字不再互相蓋住：
+   「連續答對」移到紅色緞帶左邊；年級說明改成兩行、放進題目卡右邊（原本跟時間條疊在一起）；困難組題目和選項之間留空隙 */
+#combo{right:160px;top:-20px;white-space:nowrap;font-size:14px;line-height:18px;padding:0 10px;background:#050818;border:2px solid #ffe36a;border-radius:11px;text-shadow:none;z-index:2}#combo:empty{display:none}
+#qText .lv{position:static;align-self:center;flex:none;margin-left:0;text-align:center;border-radius:9px;padding:2px 8px!important;line-height:13px}
+#qText .zh{line-height:1.15}#qText .zh:first-child:before{line-height:0}
+#battle.q4 #qText{top:13px;height:44px}
+#battle.q4 #opts{height:94px;bottom:10px}
+#hintBtn.near~#qText .lv{visibility:hidden}
 </style>
 </head>
 <body>
@@ -623,7 +631,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261222-chip'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
+  window.BUILD='20261222-quiz2'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
   // 自動更新：手機或「加入主畫面」常常留著舊版網頁。開啟時偷偷問一下伺服器最新版本，不一樣就自動重新載入新版
   try{if(location.protocol.startsWith('http'))fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
     if(v&&v!==window.BUILD&&!sessionStorage.getItem('xwb_upd_'+v)){sessionStorage.setItem('xwb_upd_'+v,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v));}}).catch(()=>{});}catch(e){}
