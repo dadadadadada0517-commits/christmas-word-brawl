@@ -1,11 +1,13 @@
 // 聖誕節英文單字題庫：[英文, 中文, 圖示]
 'use strict';
+// 拐杖糖、薑餅人沒有現成的表情符號，用小圖代替
+const ICON_CANE='<svg viewBox="0 0 40 40" width="40" height="40"><path d="M15 36V14a8 8 0 0 1 16 0v3" fill="none" stroke="#050818" stroke-width="10" stroke-linecap="round"/><path d="M15 36V14a8 8 0 0 1 16 0v3" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M15 36V14a8 8 0 0 1 16 0v3" fill="none" stroke="#e0203c" stroke-width="7" stroke-dasharray="5 5"/></svg>';
+const ICON_GINGER='<svg viewBox="0 0 40 40" width="42" height="42"><g stroke="#5a2a08" stroke-width="10" stroke-linecap="round"><path d="M9 20H31M20 20L13 34M20 20L27 34"/></g><circle cx="20" cy="10" r="8.6" fill="#5a2a08"/><g stroke="#c9782f" stroke-width="7" stroke-linecap="round"><path d="M9 20H31M20 20L13 34M20 20L27 34"/></g><circle cx="20" cy="10" r="7" fill="#c9782f"/><circle cx="17.4" cy="9" r="1.2" fill="#fff"/><circle cx="22.6" cy="9" r="1.2" fill="#fff"/><path d="M17 12q3 2.6 6 0" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle cx="20" cy="19.5" r="1.4" fill="#e0203c"/><circle cx="20" cy="24" r="1.4" fill="#2fbf62"/></svg>';
 const WORDS={
-  easy:[ // 低年級
-    ['tree','樹','🎄'],['star','星星','⭐'],['bell','鈴鐺','🔔'],['gift','禮物','🎁'],['snow','雪','❄️'],
-    ['cake','蛋糕','🍰'],['sock','襪子','🧦'],['hat','帽子','🎩'],['candy','糖果','🍬'],['deer','鹿','🦌'],
-    ['toy','玩具','🧸'],['cookie','餅乾','🍪'],['red','紅色','🟥'],['cold','冷的','🥶'],['box','盒子','📦'],
-    ['card','卡片','💌'],['moon','月亮','🌙'],['bear','熊','🐻'],['green','綠色','🟩'],['milk','牛奶','🥛'],
+  easy:[ // 低年級（2026-12-22 使用者指定的 12 個字）
+    ['Santa','聖誕老人','🎅'],['snowman','雪人','⛄'],['gift','禮物','🎁'],['star','星星','⭐'],
+    ['candy cane','拐杖糖',ICON_CANE],['card','卡片','💌'],['candle','蠟燭','🕯️'],['gloves','手套','🧤'],
+    ['bell','鈴鐺','🔔'],['stocking','聖誕襪','🧦'],['reindeer','馴鹿','🦌'],['gingerbread man','薑餅人',ICON_GINGER],
   ],
   mid:[ // 中年級
     ['Santa','聖誕老人','🎅'],['snowman','雪人','⛄'],['reindeer','馴鹿','🦌'],['candle','蠟燭','🕯️'],['stocking','聖誕襪','🧦'],

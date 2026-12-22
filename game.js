@@ -7,7 +7,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 const DIFF={
-  easy:{qTime:0,need:3,foes:1,name:'簡單',grade:'低年級',hp:.8,atk:1.25,cd:1.6,react:.55,minEvery:9,minMax:2,minSpd:62,presP:.07,hints:3,opts:3,dashEvery:6},
+  easy:{wins:1,qTime:0,need:3,foes:1,name:'簡單',grade:'低年級',hp:.8,atk:1.25,cd:1.6,react:.55,minEvery:9,minMax:2,minSpd:62,presP:.07,hints:3,opts:3,dashEvery:6},
   mid:{qTime:10,need:4,foes:2,name:'中等',grade:'中年級',hp:1,atk:1.05,cd:1.3,react:.35,minEvery:6.5,minMax:2,minSpd:74,presP:.16,hints:2,opts:3,dashEvery:4.8},
   hard:{qTime:6,need:5,foes:3,name:'困難',grade:'高年級',hp:1.1,atk:1.05,cd:1.05,react:.18,minEvery:4.2,minMax:2,minSpd:88,presP:.3,hints:1,opts:4,dashEvery:3.8},
 };
@@ -253,6 +253,8 @@ function startVS(){
 function newEnt(kind,def,sprKey,x,y,face,base){
   return {kind,def,set:SETS[sprKey],x,y,winT:0,atkDur:.2,atkKind:'shoot',z:0,vz:0,vx:0,vy:0,kb:0,face,hp:def.hp,maxhp:def.hp,cd:1,spc:3,mcd:0,atkT:0,hurtT:0,flash:0,inv:0,anim:Math.random()*2,moving:false,size:1,base:base||1,dead:false,think:0,jx:0,jy:0,tele:0,dash:0};
 }
+// 要贏幾回合才算整場獲勝：簡單 1（一回合定勝負），中等、困難 2（三戰兩勝）
+const winsNeed=()=>B.D.wins||2;
 const battleTrack=()=>B&&B.diff==='hard'?'battle_hard':'battle';
 function startMatch(team,e){
   STARTING=false;
@@ -288,7 +290,7 @@ function startRound(){
   renderRounds();nextQ();
 }
 function banner(t,s,dur){const b=$('banner');b.innerHTML=t+(s?'<small>'+s+'</small>':'');b.style.display='block';clearTimeout(b._t);b._t=setTimeout(()=>b.style.display='none',dur||1100);}
-function renderRounds(){const r=$('rounds');r.innerHTML='';for(let i=0;i<3;i++){const s=document.createElement('span');const res=B.results[i];if(res==='w')s.className='w';if(res==='l')s.className='l';r.appendChild(s);}}
+function renderRounds(){const r=$('rounds');r.innerHTML='';for(let i=0;i<winsNeed()*2-1;i++){const s=document.createElement('span');const res=B.results[i];if(res==='w')s.className='w';if(res==='l')s.className='l';r.appendChild(s);}}
 
 // 回合結束字卡：主角大頭像＋標題
 function endCard(win,title,sub){
@@ -304,7 +306,7 @@ addEventListener('pointerdown',e=>{if(MODE==='battle'&&B&&B.waitNext){if(e.targe
 addEventListener('keydown',e=>{if(MODE==='battle'&&B&&B.waitNext&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter')){e.preventDefault();tryContinue();}},true);
 function roundEnd(win,why){
   if(B.phase!=='fight')return;
-  B.phase='end';B.phaseT=0;B.lastWin=win;B.meteors=[];coachSay(win===true?'cheer':win===false?'sad':'idle',win===true?'贏了！大家好厲害！':win===false?'沒關係，下一回合一定可以！':'平手！再來一次！',2600);
+  B.phase='end';B.phaseT=0;B.lastWin=win;B.meteors=[];coachSay(win===true?'cheer':win===false?'sad':'idle',win===true?'贏了！大家好厲害！':win===false?B.wins[1]+1>=winsNeed()?'沒關係，再挑戰一次一定可以！':'沒關係，下一回合一定可以！':'平手！再來一次！',2600);
   if(win===true){B.wins[0]++;B.results.push('w');}else if(win===false){B.wins[1]++;B.results.push('l');}else B.results.push('d');
   renderRounds();
   AUDIO.play(why==='time'?'timeup':'ko');
@@ -317,7 +319,7 @@ function roundEnd(win,why){
     heroesAlive().forEach(h=>fx('gold',h.x,h.y-40,{scale:.7}));
     AUDIO.play('win',.8);
     say(lead.spr,lead.name,lineFor(B.hero,'win')||'耶！我們贏了！');
-    endCard(true,'勝利！',B.round>=1&&B.wins[0]>=2?'整場勝利！好厲害！':'這回合我們贏了！');
+    endCard(true,'勝利！',B.wins[0]>=winsNeed()?'整場勝利！好厲害！':'這回合我們贏了！');
   }else if(win===false){
     // 輸：畫面定格、變灰，英雄維持被打中的動作
     B.freeze=true;$('cv').classList.add('lose');
@@ -325,10 +327,10 @@ function roundEnd(win,why){
     bossesAlive().forEach(b=>b.winT=99);
     AUDIO.play('lose',.8);
     say(lead.spr,lead.name,lineFor(B.hero,'lose')||'嗚…輸了…');
-    endCard(false,why==='time'?'時間到…':'輸了…',B.wins[1]>=2?'下次多答對幾題就能贏！':'下一回合再加油！');
+    endCard(false,why==='time'?'時間到…':'輸了…',B.wins[1]>=winsNeed()?'下次多答對幾題就能贏！':'下一回合再加油！');
   }else endCard(null,'平手！','再來一回合！');
   // 停在勝利／輸了的畫面，按一下才繼續
-  const last=B.wins[0]>=2||B.wins[1]>=2||B.round>=5;$('ecTap').textContent=last?'▶ 點一下看結果':'▶ 點一下進入下一回合';
+  const last=B.wins[0]>=winsNeed()||B.wins[1]>=winsNeed()||B.round>=5;$('ecTap').textContent=last?'▶ 點一下看結果':'▶ 點一下進入下一回合';
   B.waitNext={at:performance.now()+900,go:()=>{if(!B||MODE!=='battle')return;B.waitNext=null;$('endCard').classList.remove('on');if(last){matchEnd();return;}B.round++;startRound();}};
 }
 function matchEnd(){
@@ -337,7 +339,7 @@ function matchEnd(){
   AUDIO.bgm(win?'victory':'defeat');AUDIO.play(win?'win':'lose');
   $('resTitle').innerHTML=win?'<div class="t3d gold" data-t="勝利！">勝利！</div><div class="t3sub">VICTORY</div>':'<div class="t3d blue" data-t="再接再厲！">再接再厲！</div><div class="t3sub">TRY AGAIN</div>';
   const s=B.stats,tot=s.ok+s.bad,acc=tot?Math.round(s.ok/tot*100):0;
-  $('resBody').innerHTML=`${B.team.map(h=>h.name).join('・')} VS ${B.enemyDefs.map(e=>e.name).join('・')}（${B.duel?'1 VS 1 單挑・':''}${B.D.name}・${B.D.grade}）<br>回合比分 ${B.wins[0]} : ${B.wins[1]}<br>答對 ${s.ok} 題　答錯 ${s.bad} 題　正確率 ${acc}%${newUnlock?'<div style="color:#ffd23f;font-size:22px;margin-top:6px">🔓 隱藏夥伴「豪鬼主任」解鎖了！</div>':''}<div id="resWords">這次學會的單字：${[...s.words].join('、')||'（下次多答幾題吧！）'}</div>`;
+  $('resBody').innerHTML=`${B.team.map(h=>h.name).join('・')} VS ${B.enemyDefs.map(e=>e.name).join('・')}（${B.duel?'1 VS 1 單挑・':''}${B.D.name}・${B.D.grade}）${winsNeed()>1?`<br>回合比分 ${B.wins[0]} : ${B.wins[1]}`:''}<br>答對 ${s.ok} 題　答錯 ${s.bad} 題　正確率 ${acc}%${newUnlock?'<div style="color:#ffd23f;font-size:22px;margin-top:6px">🔓 隱藏夥伴「豪鬼主任」解鎖了！</div>':''}<div id="resWords">這次學會的單字：${[...s.words].join('、')||'（下次多答幾題吧！）'}</div>`;
 }
 
 // ---------- 題目 ----------
@@ -354,11 +356,11 @@ function nextQ(){
   const box=$('opts');box.innerHTML='';[qt,box].forEach(el=>{el.classList.remove('qin');void el.offsetWidth;el.classList.add('qin');});
   // 4 個選項（困難）排成 2x2，每個按鈕比較寬、字比較大
   $('battle').classList.toggle('q4',n>3);
-  opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML='<span class="k">'+(i+1)+'</span>'+o[0];
+  opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';const two=n<4&&o[0].length>12&&o[0].includes(' ');b.innerHTML='<span class="k">'+(i+1)+'</span>'+(two?'<span class="ft" style="display:inline-block;line-height:.95;text-align:center">'+o[0].replace(' ','<br>')+'</span>':o[0]); /* 太長的（gingerbread man）排成兩行，字才夠大 */
     b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();answer(i);};box.appendChild(b);});
   // 字自動縮到剛好一行放得下（中文題目最大 36px、英文選項最大 30px），不會斷行、不會被擋住
   const zh=qt.querySelector('.zh');if(zh)fitText(zh,36,18,w[2]?0:36);
-  [...box.children].forEach(b=>fitText(b,n>3?30:28,13));
+  [...box.children].forEach(b=>fitText(b,n>3?30:b.querySelector('.ft br')?25:28,13));
   $('combo').textContent=B.combo>=2?'連續答對 x'+B.combo:'';
 }
 // 把文字包進 span 量實際寬度（置中的文字往兩邊溢出時 scrollWidth 量不到），超過就一點一點縮小字
@@ -1114,7 +1116,7 @@ function coachTick(){
   if(performance.now()<COACH.until)return;
   const team=B.heroes,avg=team.reduce((s,h)=>s+Math.max(0,h.hp)/h.maxhp,0)/team.length,left=needLeft();
   let m='idle',txt='';
-  if(B.phase!=='fight'){m=B.lastWin===true?'cheer':B.lastWin===false?'sad':'idle';txt=B.lastWin===true?'贏了！大家好厲害！':B.lastWin===false?'沒關係，下一回合再加油！':'準備好了嗎？要開始囉！';}
+  if(B.phase!=='fight'){m=B.lastWin===true?'cheer':B.lastWin===false?'sad':'idle';txt=B.lastWin===true?'贏了！大家好厲害！':B.lastWin===false?B.wins[1]>=winsNeed()?'沒關係，再挑戰一次！':'沒關係，下一回合再加油！':'準備好了嗎？要開始囉！';}
   else if(avg<.38||(left>0&&B.time<12)){m='urge';txt=B.hintsLeft>0?'快撐不住了！快按老師求救提示！':'快點！一定要答對！';}
   else if(B.q&&B.D.qTime&&!B.q.answered&&B.q.tLeft<2.5){m='worried';txt='時間快到了！快選！';}
   else if(avg<.6){m='worried';txt='大家撐住！趕快答對題目！';}
