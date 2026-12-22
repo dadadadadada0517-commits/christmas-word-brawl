@@ -60,6 +60,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 @keyframes blink{50%{opacity:.35}}
 #title .foot{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:13px;color:#c8d0ff}
 #muteBtn{position:absolute;right:8px;bottom:8px;font-size:14px;padding:4px 8px;z-index:30;background:#0a0e26;border:2px solid #3a4480;border-radius:6px}
+#stage.inBattle #muteBtn{right:auto;bottom:auto;left:8px;top:78px} /* 戰鬥時移到左上（隊長血條下面），不要壓到第三個選項 */
 
 /* 3D 立體標題字 */
 #logo{top:44px;perspective:600px}
@@ -394,10 +395,10 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #confirm .s{transform:skewX(6deg);font-size:14px;color:#e0c8ff;margin-top:4px}
 #confirm .bb{transform:skewX(6deg);display:flex;gap:12px;margin-top:18px}
 /* 選角小對話框：只在左下角，不擋角色清單 */
-#pickBub{position:absolute;left:50%;top:318px;width:500px;height:150px;margin-left:-250px;display:none;align-items:center;padding:14px 22px 14px 170px;background:linear-gradient(#2a1040,#140820);border:3px solid #c050ff;box-shadow:0 0 30px rgba(192,80,255,.6),0 6px 0 #050818;transform:skewX(-6deg);pointer-events:none;z-index:15}
+#pickBub{position:absolute;left:50%;top:297px;width:500px;height:140px;margin-left:-250px;display:none;align-items:center;padding:14px 22px 14px 170px;background:linear-gradient(#2a1040,#140820);border:3px solid #c050ff;box-shadow:0 0 30px rgba(192,80,255,.6),0 6px 0 #050818;transform:skewX(-6deg);pointer-events:none;z-index:15}
 #pickBub.on{display:flex;animation:pickPop .22s ease-out both}
 @keyframes pickPop{0%{transform:skewX(-6deg) scale(.5);opacity:0}70%{transform:skewX(-6deg) scale(1.06);opacity:1}100%{transform:skewX(-6deg) scale(1)}}
-#pickBub img{position:absolute;left:16px;top:-26px;width:140px;height:160px;object-fit:cover;object-position:top;border:3px solid #c050ff;background:#141a33;transform:skewX(6deg)}
+#pickBub img{position:absolute;left:16px;top:-9px;width:140px;height:142px;object-fit:cover;object-position:top;border:3px solid #c050ff;background:#141a33;transform:skewX(6deg)}
 #pickBub>div{transform:skewX(6deg)}
 #pickBub b{display:block;font-size:26px;font-weight:900;color:#fff;line-height:1.3;text-shadow:2px 2px 0 #050818}
 #pickBub small{display:block;font-size:15px;font-weight:700;color:#e0c8ff;margin-top:6px}
@@ -601,7 +602,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261222-fancy4'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
+  window.BUILD='20261222-fancy5'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
   // 自動更新：手機或「加入主畫面」常常留著舊版網頁。開啟時偷偷問一下伺服器最新版本，不一樣就自動重新載入新版
   try{if(location.protocol.startsWith('http'))fetch('version_fancy.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
     if(v&&v!==window.BUILD&&!sessionStorage.getItem('xwb_upd_'+v)){sessionStorage.setItem('xwb_upd_'+v,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v));}}).catch(()=>{});}catch(e){}
@@ -733,12 +734,12 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 
 <script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
 <script type="module" src="stage3d.mjs"></script>
-<script type="module" src="vfx_fancy.mjs?v=20261222-fancy4"></script>
+<script type="module" src="vfx_fancy.mjs?v=20261222-fancy5"></script>
 <!-- sprites.js / px_sprites.js / portraits.js / pxsets.js / lines.js / words.js / audio.js / game.js 由讀取畫面依序載入 -->
 <div id="fpsBox" style="position:fixed;left:4px;top:46%;z-index:99999;pointer-events:none;font:bold 12px/1.4 sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:5px">華麗試玩版</div>
-<script>(()=>{let n=0,last=0,low=999,hook=false,rl=performance.now(),pp=null,t1=0,t2=0,p1=0,p2=0;setInterval(()=>{if(!hook&&typeof render==='function'){const r=render;window.render=function(){n++;const w=performance.now(),g=w-rl;rl=w;try{const p=MODE==='battle'&&B&&B.pres;if(p&&p!==pp){pp=p;t1=w;t2=0;}if(p&&p.cast&&!t2)t2=w;if(t1&&w-t1<1200&&g<2000)p1=Math.max(p1,g);if(t2&&w-t2<3500&&g<2000)p2=Math.max(p2,g);}catch(e){}return r.apply(this,arguments);};hook=true;}
-const now=performance.now(),f=last?Math.round(n*1000/(now-last)):0;n=0;last=now;if(!hook||!f||document.hidden)return;let fight=false,lite=false;try{fight=MODE==='battle'&&B&&B.phase==='fight';lite=FZ.lite;}catch(e){}
+<script>(()=>{let n=0,last=0,low=999,hook=false,rl=performance.now(),pp=null,t1=0,t2=0,p1=0,p2=0,p3=0,rf=0;(function q(){rf++;requestAnimationFrame(q);})();setInterval(()=>{if(!hook&&typeof render==='function'){const r=render;window.render=function(){n++;const w=performance.now(),g=w-rl;rl=w;try{const p=MODE==='battle'&&B&&B.pres;if(p&&p!==pp){pp=p;t1=w;t2=0;}if(p&&p.cast&&!t2)t2=w;if(t1&&w-t1<1200&&g<2000)p1=Math.max(p1,g);if(MODE==='battle'&&B&&B.sums&&g<2000&&B.sums.some(m=>m.type==='robot'))p3=Math.max(p3,g);if(t2&&w-t2<3500&&g<2000)p2=Math.max(p2,g);}catch(e){}return r.apply(this,arguments);};hook=true;}
+const now=performance.now(),f=last?Math.round(n*1000/(now-last)):0,rr=last?Math.round(rf*1000/(now-last)):0;n=0;rf=0;last=now;if(!hook||!f||document.hidden)return;let fight=false,lite=false;try{fight=MODE==='battle'&&B&&B.phase==='fight';lite=FZ.lite;}catch(e){}
 if(fight&&f<low)low=f;const m=window.LOWFX===2?'流暢模式':window.LOWFX?'低特效':lite?'一般（華麗減量）':'華麗全開';
-document.getElementById('fpsBox').innerHTML='華麗試玩版<br>每秒 '+f+' 格'+(low<999?'<br>戰鬥最低 '+low:'')+(p1?'<br>社長出場停頓 '+(p1/1000).toFixed(2)+' 秒':'')+(p2?'<br>流星雨停頓 '+(p2/1000).toFixed(2)+' 秒':'')+'<br>'+m;},1000);})();</script>
+document.getElementById('fpsBox').innerHTML='華麗試玩版<br>每秒 '+f+' 格'+(low<999?'<br>戰鬥最低 '+low:'')+(p1?'<br>社長出場停頓 '+(p1/1000).toFixed(2)+' 秒':'')+(p2?'<br>流星雨停頓 '+(p2/1000).toFixed(2)+' 秒':'')+(p3?'<br>機器人停頓 '+(p3/1000).toFixed(2)+' 秒':'')+'<br>'+m+(rr>=26&&rr<=33?'<br>手機限制每秒 30 格<br>（可能開了省電）':'');},1000);})();</script>
 </body>
 </html>

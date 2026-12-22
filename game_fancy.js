@@ -281,7 +281,7 @@ function startRound(){
   B.boss=B.bosses[0];
   B.ents=[...B.heroes,...B.bosses];
   (B.duel?[]:[[440,152],[440,194]]).forEach(([x,y])=>{const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',x,y,-1,.95);m.spc=rnd(.5,2);B.ents.push(m);});B.projs=[];B.lasers=[];B.parts=[];B.nums=[];B.sums=[];B.pres=null;
-  B.meteors=[];B.brokeShown=false;B.shieldFx=0;B.need=D.need;B.segDone=0;B.time=ROUND_TIME;B.minT=D.minEvery*.7;B.presT=!B.duel&&Math.random()<D.presP?rnd(...(D.presAt||[4,8])):1e9;/* 怪獸社長：每回合抽一次（簡單 15%、中等 45%、困難 80%），抽中就在開打後 4～8 秒出現（簡單 14～20 秒） */if(B.presT<1e8)presPrep();B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
+  B.meteors=[];B.brokeShown=false;B.shieldFx=0;B.need=D.need;B.segDone=0;B.time=ROUND_TIME;B.minT=D.minEvery*.7;B.presT=!B.duel&&Math.random()<D.presP?rnd(...(D.presAt||[4,8])):1e9;/* 怪獸社長：每回合抽一次（簡單 15%、中等 45%、困難 80%），抽中就在開打後 4～8 秒出現（簡單 14～20 秒） */warmUp();if(B.presT<1e8)presPrep();B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
   B.phase='intro';B.phaseT=0;B.input={x:0,y:0,fire:false,melee:false};B.freeze=false;$('cv').classList.remove('lose');$('endCard').classList.remove('on');
   clearBubbles();clearDlg();B.lastWin=null;fzClear();if(window.VFX)VFX.clear();
   AUDIO.bgm(battleTrack());
@@ -452,8 +452,9 @@ function updateSums(dt){
     }
     if(m.type==='robot'){
       if(!m.landed){m.z=Math.max(0,m.z-520*dt);if(m.z===0){m.landed=true;B.shake=10;AUDIO.play('crash');ring(m.x,m.y,'#ffe04a');say('robot','號誌機器人','紅燈、黃燈、綠燈…號誌全開！全範圍攻擊！');AUDIO.play('robot_charge');}}
-      if(m.t>2.1&&!m.fired){m.fired=true;B.flashA=.9;B.flashC='#fff8d0';B.shake=12;AUDIO.play('robot_beam');fx('shock',m.x,m.y,{scale:2});enemies().forEach(e=>{fx('thunder',e.x,ezTop(e),{opts:{color:pick(['#ff3a3a','#ffd020','#3aff5a'])}});});
-        enemies().forEach(e=>hurt(e,62,m.x,260,'sup'));}
+      if(m.t>2.1&&!m.fired){m.fired=true;B.flashA=.6;B.flashC='#fff8d0';B.shake=12;AUDIO.play('robot_beam');fx('shock',m.x,m.y,{scale:2});m.q=enemies().sort((a,b)=>Math.abs(a.x-m.x)-Math.abs(b.x-m.x));m.qT=0;m.qi=0;}
+      // 紅黃綠燈輪流打：由近到遠、每個隔 .08 秒。全部擠在同一格算，慢的平板會頓一下；也不要「打中停頓」，全場一起停看起來像卡住
+      if(m.q&&m.q.length){m.qT-=dt;while(m.q.length&&m.qT<=0){const e=m.q.shift();if(e.dead)continue;m.qT+=.08;const c=['#ff3a3a','#ffd020','#3aff5a'][m.qi++%3];ring(e.x,e.y,c);if(e.kind==='boss')fx('thunder',e.x,ezTop(e),{opts:{color:c}});const hs0=B.hitstop||0;hurt(e,62,m.x,260,'sup');B.hitstop=hs0;if(B.phase!=='fight'){m.q=null;break;}}}
       if(m.t>3.3){m.z+=300*dt;if(m.z>260)m.done=true;}
     }
   }
@@ -745,8 +746,13 @@ const _mt={};
 function meteorImg(team){if(_mt[team])return _mt[team];const q=team==='p'?1.9:1,dx=q>1?-52:28,r=11*q,ox=Math.max(0,-dx)+r,oy=84+r,c=document.createElement('canvas');c.width=Math.ceil((Math.abs(dx)+r*2)*2);c.height=Math.ceil((84+r*2)*2);const g=c.getContext('2d');g.scale(2,2);g.translate(ox,oy);
   const l=g.createLinearGradient(dx,-84,0,0);l.addColorStop(0,team==='p'?'rgba(150,80,255,0)':'rgba(255,120,40,0)');l.addColorStop(1,team==='p'?'rgba(200,130,255,.9)':'rgba(255,170,60,.85)');g.strokeStyle=l;g.lineWidth=9*q;g.lineCap='round';g.beginPath();g.moveTo(dx,-84);g.lineTo(0,0);g.stroke();
   [['rgba(255,120,40,.35)',10],['#ff8a2a',7],['#ffd27a',4.5],['#fff6d0',2.2]].forEach(([k,n],i)=>{g.fillStyle=k;g.beginPath();g.arc(i===3?-1:0,i===3?-1:0,n*q,0,7);g.fill();});c.ox=ox;c.oy=oy;return _mt[team]=c;}
+// 每回合開場先備好（一次一張，不擋畫面）：支援角色的圖和頭像、被打時的白色閃光圖。第一次用到才解開圖片，慢的平板會頓一下
+function warmUp(){try{const W0=warmUp.im||(warmUp.im={}),jobs=[];['robot','cat','bean','coach','editor','hint',...B.team.map(h=>h.spr),...B.enemyDefs.map(e=>e.spr)].forEach(k=>{if(W0[k])return;jobs.push(()=>{const im=W0[k]=new Image();im.src=portraitURL(k);if(im.decode)im.decode().catch(()=>{});});});
+  const dr=warmUp.dr||(warmUp.dr=new Set());['robot','cat','bean','coach','editor','truck'].forEach(k=>SETS[k]&&Object.values(SETS[k]).flat().forEach(im=>{if(!im||!im.width||dr.has(im))return;dr.add(im);jobs.push(()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.01;ctx.drawImage(im,0,0);ctx.restore();});}));
+  const fl=S=>Object.values(S).flat().forEach(im=>{if(im&&im.width&&!dr.has(im)){dr.add(im);jobs.push(()=>flashOf(im));}});[...B.bosses.map(b=>b.set),SETS.minion].forEach(S=>S&&fl(S));B.heroes.forEach(h=>h.set&&h.set.hurt&&fl({a:h.set.hurt}));
+  const go=()=>{const j=jobs.shift();if(!j)return;try{j();}catch(e){}setTimeout(go,16);};setTimeout(go,60);}catch(e){}}
 // 這回合會有怪獸社長：開場時先把頭像、流星圖、紫色光邊準備好（一次一張），出場那一刻才不會頓
-function presPrep(){try{const im=new Image();im.src=portraitURL('president');if(im.decode)im.decode().catch(()=>{});presPrep.im=im;const jobs=[()=>meteorImg('e')];if(!window.LOWFX){const seen=new Set();[...B.bosses.map(b=>b.set),SETS.minion].forEach(S=>S&&Object.values(S).flat().forEach(c=>{if(c&&c.getContext&&!seen.has(c)){seen.add(c);jobs.push(()=>tintOf(c,'#a040ff'));}}));}
+function presPrep(){try{const im=new Image();im.src=portraitURL('president');if(im.decode)im.decode().catch(()=>{});presPrep.im=im;const jobs=[()=>meteorImg('e')];if(!window.LOWFX){const seen=new Set();[...B.bosses.map(b=>b.set),SETS.minion].forEach(S=>S&&Object.values(S).flat().forEach(c=>{if(c&&c.width&&!seen.has(c)){seen.add(c);jobs.push(()=>tintOf(c,'#a040ff'));}}));}
   const go=()=>{const j=jobs.shift();if(!j)return;try{j();}catch(e){}setTimeout(go,16);};setTimeout(go,200);}catch(e){}}
 function updateBoss(e,dt){
   const h=nearestHero(e),D=B.D,s=scl(e);if(!h){e.vx=e.vy=0;e.moving=false;return;}
@@ -1005,7 +1011,7 @@ function drawRobotBeams(m){
   const S=SETS.robot,s=SUM_SCALE.robot*ds(m.y),h=IH(frameAt(S,'fire',0))*s,a=1-(m.t-2.1);
   ctx.globalAlpha=Math.max(0,a);
   [['#ff3a3a',.78],['#ffd020',.6],['#3aff5a',.45]].forEach(([c,f],i)=>{const ly=m.y-h*f,lx=m.x-h*.1;ctx.fillStyle=c;
-    for(let k=-3;k<=3;k++){ctx.save();ctx.translate(lx,ly);ctx.rotate(k*.28+(i-1)*.08);ctx.fillRect(0,-3,520,6);ctx.rotate(Math.PI);ctx.fillRect(0,-3,520,6);ctx.restore();}
+    const K=window.LOWFX?2:3;for(let k=-K;k<=K;k++){ctx.save();ctx.translate(lx,ly);ctx.rotate(k*.28+(i-1)*.08);ctx.fillRect(0,-3,520,6);ctx.rotate(Math.PI);ctx.fillRect(0,-3,520,6);ctx.restore();}
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(lx,ly,6,0,7);ctx.fill();});
   ctx.globalAlpha=1;
 }
@@ -1528,8 +1534,8 @@ function fzSky(t,dt){if(window.LOWFX===2)return;ctx.save();ctx.imageSmoothingEna
 // ---------- 主迴圈 ----------
 // 自動偵測：戰鬥中連續 2 秒平均低於約 40fps，就切換成低特效模式（手機、平板常用）
 const FPSM={t:0,n:0};
-function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx_fancy',on===2?'2':on?'1':'0');}catch(e){}}
-try{const v=localStorage.getItem('xwb_lowfx_fancy');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
+function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx_20261222-fancy5',on===2?'2':on?'1':'0');}catch(e){}}
+try{const v=localStorage.getItem('xwb_lowfx_20261222-fancy5');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
 // 防當機：任何一個小錯誤都不能讓整個遊戲停住。錯誤記在 localStorage（xwb_errs），方便之後查原因
 const ERRLOG=[];
 function logErr(where,e){try{const s=new Date().toISOString().slice(5,19)+' '+where+' '+(e&&e.message||e)+' '+((e&&e.stack)||'').split('\n').slice(1,3).join(' ').replace(/\s+/g,' ').slice(0,200);

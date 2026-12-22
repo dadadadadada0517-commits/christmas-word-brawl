@@ -60,7 +60,7 @@ const cam = new THREE.OrthographicCamera(-W / U / 2, W / U / 2, H / U / 2, -H / 
 cam.position.set(W / U / 2, -H / U / 2, 60); cam.lookAt(W / U / 2, -H / U / 2, 0);
 const live = [];
 // 常用特效做完不丟掉，重設後再用：每次重建一個爆炸要算上萬個頂點，慢的平板會頓一下
-const POOLED = new Set(['explode', 'ink', 'shock', 'puff', 'burst', 'hitRed', 'hitStar']);
+const POOLED = { explode: 1, ink: 1, shock: 1, puff: 1, burst: 1, hitRed: 1, hitStar: 1, thunder: 3, heal: 3, healfield: 3, gold: 3 }; // 數字＝載入時先多備幾份（閃電、補血一次要用三個）
 const POOL = {}, DEF = {}; // DEF：每種特效原本的設定（顏色等），再用之前先還原，不會殘留上一次的顏色
 function take(name, e, opts) {
   const fx = POOL[name] && POOL[name].pop();
@@ -70,7 +70,7 @@ function take(name, e, opts) {
 function give(name, fx) {
   scene.remove(fx.group);
   const p = POOL[name] || (POOL[name] = []);
-  if (POOLED.has(name) && DEF[name] && fx.setOptions && fx.reset && p.length < 4) { p.push(fx); return; }
+  if (POOLED[name] && DEF[name] && fx.setOptions && fx.reset && p.length < 4) { p.push(fx); return; }
   try { fx.dispose(); } catch (e) {}
 }
 const KEEP = []; // 預熱用的特效副本（保留著色器快取，不 dispose）
@@ -126,18 +126,18 @@ if (renderer) window.VFX = {
   // 預熱：遊戲載入時先把每種特效建立、畫一次，讓顯示卡先編譯好，第一次出招就不會卡一下
   // 每種特效在看不見的特效畫布上實際播放一小段（含爆開），讓顯示卡把所有著色器都編譯好
   prewarm(done) {
-    const names = [...Object.keys(LIB), ...POOLED]; let i = 0; // 常用的多準備一份，可直接拿來用
+    const kinds = Object.keys(LIB).length, names = [...Object.keys(LIB), ...Object.entries(POOLED).flatMap(([k, n]) => Array(n).fill(k))]; let i = 0; // 常用的多準備幾份，可直接拿來用
     const one = () => {
       if (i >= names.length) { this.warm = true; done && done(); return; }
       const name = names[i++];
       try {
         const fx = LIB[name][0]({ ...LIB[name][1] }); if (!DEF[name] && fx.settings) DEF[name] = { ...fx.settings }; fx.group.position.set(W / U / 2, -H / U / 2, 0); scene.add(fx.group);
         if (fx.setDirection) fx.setDirection(new THREE.Vector3(1, 0, 0), 0);
-        for (let k = 0; k < 14; k++) { try { fx.update(0.05); } catch (e) {} if (k === 6) { try { fx.hit ? fx.hit() : fx.stop && fx.stop(); } catch (e) {} } if (k % 3 === 0) renderer.render(scene, cam); }
+        for (let k = 0; k < (i > kinds ? 5 : 14); k++) { try { fx.update(0.05); } catch (e) {} if (k === 6) { try { fx.hit ? fx.hit() : fx.stop && fx.stop(); } catch (e) {} } if (k % 3 === 0) renderer.render(scene, cam); }
         // 重要：不要 dispose！Three.js 會在最後一個材質釋放時把編譯好的著色器丟掉，
         // 下次出招就要重新編譯（每次 20~50ms，偶爾半秒）→ 這就是戰鬥卡頓的主因。
         // 留一份看不見的副本在記憶體，著色器就會一直留在快取裡。
-        if (i > Object.keys(LIB).length) give(name, fx); else { scene.remove(fx.group); KEEP.push(fx); }
+        if (i > kinds) give(name, fx); else { scene.remove(fx.group); KEEP.push(fx); }
       } catch (e) {}
       setTimeout(one, 30);
     };
