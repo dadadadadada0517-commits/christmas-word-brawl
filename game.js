@@ -22,7 +22,7 @@ const HEROES=[
   {id:'chief',name:'校長',spr:'chief',hp:115,spd:60,melee:13,beam:{type:'laser',dmg:10,cd:.55,col:'#ff3a5a',col2:'#ffe0ea',heart:true},desc:'雷射眼！雙眼射出雷射，一整排的敵人都會被打到！'},
 ];
 // 隱藏夥伴：贏過一場就解鎖
-const SECRET_WITCH={id:'witch',name:'豪鬼主任',spr:'witch',hp:105,spd:66,melee:10,beam:{type:'shot',kind:'star',dmg:10,cd:.42,spd:240,col:'#ffe04a'},desc:'隱藏夥伴！追蹤魔法星星會自己找敵人。只是腰不太好…'};
+const SECRET_WITCH={id:'witch',name:'豪鬼主任',spr:'witch',hp:105,spd:66,melee:10,beam:{type:'shot',kind:'star',dmg:10,cd:.42,spd:240,col:'#ffe04a'},desc:'隱藏夥伴！絕招「流星雨」：答對就砸全場敵人！只是腰不太好…'};
 const witchUnlocked=()=>true; // 一開始就能選，連點五次加入
 const ENEMIES=[
   {id:'virus',name:'病毒怪人',spr:'virus',hp:230,spd:46,ai:'spread',melee:10,range:110,beam:{kind:'spore',dmg:7,spd:150,col:'#a060d0'},lines:['病毒擴散～嘿嘿嘿！','你逃不掉的！','咳咳！感冒光線！']},
@@ -304,7 +304,7 @@ addEventListener('pointerdown',e=>{if(MODE==='battle'&&B&&B.waitNext){if(e.targe
 addEventListener('keydown',e=>{if(MODE==='battle'&&B&&B.waitNext&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter')){e.preventDefault();tryContinue();}},true);
 function roundEnd(win,why){
   if(B.phase!=='fight')return;
-  B.phase='end';B.phaseT=0;B.lastWin=win;coachSay(win===true?'cheer':win===false?'sad':'idle',win===true?'贏了！大家好厲害！':win===false?'沒關係，下一回合一定可以！':'平手！再來一次！',2600);
+  B.phase='end';B.phaseT=0;B.lastWin=win;B.meteors=[];coachSay(win===true?'cheer':win===false?'sad':'idle',win===true?'贏了！大家好厲害！':win===false?'沒關係，下一回合一定可以！':'平手！再來一次！',2600);
   if(win===true){B.wins[0]++;B.results.push('w');}else if(win===false){B.wins[1]++;B.results.push('l');}else B.results.push('d');
   renderRounds();
   AUDIO.play(why==='time'?'timeup':'ko');
@@ -464,7 +464,9 @@ const ds=y=>clamp(0.86+0.28*(y-FY0)/(FY1-FY0),.72,1.25);
 const heroesAlive=()=>B.heroes.filter(h=>!h.dead);
 const bossesAlive=()=>B.bosses.filter(b=>!b.dead);
 // 怪人還要幾題：每答對一題（絕招）扣 1/need 的血；支援攻擊也會扣血，所以數字會跟著血量變少
-const needLeftOf=b=>b.dead?0:Math.max(1,Math.ceil(b.hp/(b.maxhp/B.need)-.05));
+// 豪鬼主任在場時，流星雨會讓每一題多扣 METEOR_BONUS 題的血，所以剩餘題數也要算進去
+const METEOR_BONUS=.5,meteorHero=()=>B.heroes.find(h=>!h.dead&&h.def.id==='witch');
+const needLeftOf=b=>b.dead?0:Math.max(1,Math.ceil(b.hp/(b.maxhp/B.need*(meteorHero()?1+METEOR_BONUS:1))-.05));
 const needLeft=()=>{const bs=bossesAlive();return bs.length?Math.max(...bs.map(needLeftOf)):0;};
 const nearestBoss=e=>{let b=null,d=1e9;bossesAlive().forEach(o=>{const v=Math.abs(o.x-e.x)+Math.abs(o.y-e.y)*2;if(v<d){d=v;b=o;}});return b;};
 const nearestHero=e=>{let b=null,d=1e9;heroesAlive().forEach(h=>{const v=Math.abs(h.x-e.x)+Math.abs(h.y-e.y)*2;if(v<d){d=v;b=h;}});return b;};
@@ -508,7 +510,8 @@ function hurt(t,dmg,fromX,kb,src){
 // 00gamedevs 3D 特效（沒有 WebGL 或沒載入時自動略過）
 // 低特效模式下只留重要的大特效（必殺光球、爆炸、衝擊波）
 const FX_KEEP={power:1,explode:1,shock:1};
-function fx(name,x,y,o){try{return window.VFX&&!(window.LOWFX&&!FX_KEEP[name])?VFX.spawn(name,x,y,o):null;}catch(e){return null;}}
+// LOWFX：false＝完整特效，true＝低特效，2＝流暢模式（完全不用 3D 特效層，固定 30fps，給很慢的平板）
+function fx(name,x,y,o){if(window.LOWFX===2){if(name==='explode'&&B)B.parts.push({x,y,z:0,vx:0,vy:0,vz:0,life:.16,max:.16,type:'flashball',w:2.4,grav:0});return null;}try{return window.VFX&&!(window.LOWFX&&!FX_KEEP[name])?VFX.spawn(name,x,y,o):null;}catch(e){return null;}}
 const ezTop=(e,k)=>e.y-(e.z||0)-IH(e.set.idle[0])*scl(e)*(k==null?.5:k);
 function poof(x,y){fx('puff',x,y-10);for(let i=0;i<16;i++)B.parts.push({x,y,z:rnd(4,30),vx:rnd(-60,60),vy:rnd(-10,10),vz:rnd(10,60),life:.6,max:.6,col:i%3?'#e8e8f0':'#a8a8b8',sz:3,grav:40});}
 function ring(x,y,col){B.parts.push({x,y,z:0,vx:0,vy:0,vz:0,life:.5,max:.5,col,type:'ring',grav:0});}
@@ -717,7 +720,7 @@ function updateHero(e,dt){
 // 答對：英雄發出追蹤魔王的必殺光球
 function powerShot(k){
   const bs=bossesAlive(),team=heroesAlive();if(!bs.length||!team.length||B.phase!=='fight')return;
-  shieldHitFx();
+  shieldHitFx();witchMeteors(k);
   // 每位怪人都扣掉同樣比例；英雄輪流對每位怪人發射光球
   const shots=[],cnt=Math.max(bs.length,team.length);
   for(let j=0;j<cnt;j++)shots.push({e:team[j%team.length],t:bs[j%bs.length]});
@@ -726,6 +729,14 @@ function powerShot(k){
   shots.forEach((o,i)=>{const e=o.e,t=o.t,s=scl(e);e.stunT=0;e.face=t.x>=e.x?1:-1;e.atkT=e.atkDur=.32;e.atkKind='shoot';
     setTimeout(()=>{if(!B||t.dead)return;const src=e.dead?team.find(x=>!x.dead)||e:e;B.projs.push({team:'p',x:src.x+src.face*IW(src.set.idle[0])*s*.4,y:src.y,z:IH(src.set.idle[0])*s*.55,vx:src.face*200,vy:0,dmg:o.dmg,kind:'power',col:src.def.beam.col,life:3,r:10,target:t,hitSet:new Set(),spin:0,big:k>=1});const pp=B.projs[B.projs.length-1];pp.vfx=fx('power',pp.x,pp.y-pp.z,{follow:{get x(){return pp.x},get y(){return pp.y-pp.z},get dead(){return pp.life<=0}},dir:src.face,opts:{color:src.def.beam.col}});AUDIO.play('beam',.6);},i*110);
   });
+}
+// 豪鬼主任絕招「流星雨」：答對時流星砸全場。瞄準怪人的流星合計多扣 METEOR_BONUS 題的血，其他流星清小怪
+function witchMeteors(k){
+  const w=meteorHero();if(!w||B.phase!=='fight'||!bossesAlive().length)return;
+  bubble(w,pick(METEOR_LINES));B.flashA=Math.max(B.flashA,.4);B.flashC='#5a20c0';AUDIO.play('robot_charge',.35);
+  const add=(o)=>B.meteors.push(Object.assign({team:'p',big:false},o)),N=window.LOWFX?1:2;let i=0;
+  bossesAlive().forEach(b=>{for(let j=0;j<N;j++)add({x:b.x,y:b.y,tgt:b,dmg:Math.ceil(b.maxhp*k*METEOR_BONUS/B.need/N),t:1.25+(i++)*.13});});
+  for(let j=0;j<(window.LOWFX?2:5);j++){const m=enemies().filter(o=>o.kind==='minion')[j];add({x:m?m.x:rnd(150,450),y:m?m.y:rnd(FY0,FY1),tgt:m||null,dmg:0,t:1+j*.15});}
 }
 function updateBoss(e,dt){
   const h=nearestHero(e),D=B.D,s=scl(e);if(!h){e.vx=e.vy=0;e.moving=false;return;}
@@ -765,7 +776,7 @@ function update(dt){
   if(B.phase==='fight'&&!B.duel){B.clashT=(B.clashT==null?3.5:B.clashT)-dt;if(B.clashT<=0&&!B.ents.some(e=>e.clash&&!e.dead)){if(!startClash())B.clashT=1.5;else B.clashT=99;}}
   chatterTick(dt);
   if(B.q&&B.q.lock>0)B.q.lock-=dt;
-  if(B.phase==='fight'&&B.q&&!B.q.answered&&B.D.qTime){B.q.tLeft-=dt;const qi=document.querySelector('#qbar i');if(qi){qi.style.width=Math.max(0,B.q.tLeft/B.D.qTime*100)+'%';qi.style.background=B.q.tLeft<2?'#ff4d7a':'#ffd23f';}
+  if(B.phase==='fight'&&B.q&&!B.q.answered&&B.D.qTime){B.q.tLeft-=dt;const qi=document.querySelector('#qbar i');if(qi){qi.style.transform='scaleX('+Math.max(0,B.q.tLeft/B.D.qTime).toFixed(3)+')';setS(qi,'background-color',B.q.tLeft<2?'#ff4d7a':'#ffd23f');}
     if(B.q.tLeft<=0){B.q.answered=true;B.combo=0;B.stats.bad++;AUDIO.play('wrong');quizFx(false);coachSay('worried','來不及了…下一題要快一點！',1800);heroesAlive().forEach(h=>h.stunT=.6);bubble(B.hero,'來不及了！下一題快一點！');const qq=B.q;setTimeout(()=>{if(B&&B.q===qq)nextQ();},400);}}
   for(const k in B.supCd)B.supCd[k]=Math.max(0,B.supCd[k]-dt);
   const fight=B.phase==='fight';
@@ -779,14 +790,15 @@ function update(dt){
         const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',X1+10,rnd(FY0+4,FY1),-1,.95);m.spc=rnd(.5,2);m.spc=rnd(.5,2);
         B.ents.push(m);AUDIO.play('minion',.5);if(Math.random()<.5)bubble(m,lineFor(m,'enter'),'enemy');}}
     // 怪獸社長
-    if(B.meteors&&B.meteors.length){for(const m of B.meteors){m.t-=dt;
+    if(B.meteors&&B.meteors.length){for(const m of B.meteors){m.t-=dt;if(m.tgt&&!m.tgt.dead){m.x=m.tgt.x;m.y=m.tgt.y;}
         if(!m.spawned&&m.t<=.75){m.spawned=true;if(m.big)fx('meteor',m.x,m.y-20,{scale:.55});}
-        if(!m.hit&&m.t<=0){m.hit=true;{ring(m.x,m.y,'#ff8a3a');ring(m.x,m.y,'#fff0c0');B.flashA=Math.max(B.flashA,.08);B.flashC='#ff8a3a';for(let i=0;i<10;i++)B.parts.push({x:m.x,y:m.y,z:4,vx:rnd(-70,70),vy:rnd(-15,15),vz:rnd(40,110),life:.5,max:.5,col:pick(['#ffb03a','#ff5a1a','#5a4a5a']),sz:3,grav:260});}B.shake=Math.max(B.shake,6);AUDIO.play('crash',.35);
+        if(!m.hit&&m.t<=0){m.hit=true;{const mine=m.team==='p',np=mine?(window.LOWFX?3:6):10;if(!mine)ring(m.x,m.y,'#ff8a3a');ring(m.x,m.y,'#fff0c0');B.flashA=Math.max(B.flashA,.08);B.flashC='#ff8a3a';for(let i=0;i<np;i++)B.parts.push({x:m.x,y:m.y,z:4,vx:rnd(-70,70),vy:rnd(-15,15),vz:rnd(40,110),life:.5,max:.5,col:pick(['#ffb03a','#ff5a1a','#5a4a5a']),sz:3,grav:260});}B.shake=Math.max(B.shake,6);if(m.team!=='p'||!(B.meteorSnd>performance.now()-260)){B.meteorSnd=performance.now();AUDIO.play('crash',.35);}
+          if(m.team==='p'){const hs0=B.hitstop||0; /* 流星很多顆：落地不要停頓，不然看起來像卡頓 */if(m.tgt&&m.tgt.kind==='boss'&&!m.tgt.dead)hurt(m.tgt,m.dmg,m.x-1,60,'sup');enemies().forEach(o=>{if(o.kind==='minion'&&Math.hypot(o.x-m.x,(o.y-m.y)*1.6)<34)hurt(o,30,m.x,150);});B.hitstop=hs0;if(B.phase!=='fight')break;continue;}
           heroesAlive().forEach(h=>{if(Math.hypot(h.x-m.x,(h.y-m.y)*1.6)<34)hurt(h,9*enAtk(),m.x,150);});}}
       B.meteors=B.meteors.filter(m=>!m.hit);}    if(B.pres){const p=B.pres;p.t-=dt;
       // 絕招：怪獸流星雨（全畫面）
       if(!p.cast&&p.t<5){p.cast=true;p.anim=0;say('president','怪獸社長','絕招！怪獸流星雨——！');B.flashA=.6;B.flashC='#2a0040';AUDIO.play('president');B.shake=6;
-        B.meteors=[];const hs=heroesAlive();for(let i=0;i<14;i++){const h=i%2===0&&hs.length?pick(hs):null;B.meteors.push({x:h?clamp(h.x+rnd(-34,34),X0,X1):rnd(30,450),y:h?clamp(h.y+rnd(-14,14),FY0,FY1):rnd(FY0,FY1),t:.9+i*.13,big:false});}}
+        B.meteors=B.meteors.filter(m=>m.team==='p');const hs=heroesAlive();for(let i=0;i<14;i++){const h=i%2===0&&hs.length?pick(hs):null;B.meteors.push({x:h?clamp(h.x+rnd(-34,34),X0,X1):rnd(30,450),y:h?clamp(h.y+rnd(-14,14),FY0,FY1):rnd(FY0,FY1),t:.9+i*.13,big:false});}}
       if(p.t<=0&&!p.leaving){p.leaving=true;p.t=99;bubble(p,'今天就到這裡…撤退！','boss');setTimeout(()=>{if(B&&B.pres===p){B.pres=null;if(B.phase==='fight')AUDIO.bgm(battleTrack());}},600);}}
     else if(!B.duel){B.presT-=dt;if(B.presT<=0){B.presT=5;if(Math.random()<B.D.presP){
       {const px=rnd(300,440);fx('gate',px,FY0+36,{scale:.7});}
@@ -1013,6 +1025,7 @@ function drawRivalLinks(t){
     ctx.fillStyle=col;ctx.globalAlpha=.25+.15*Math.sin(t*8);ctx.beginPath();ctx.ellipse(r.x,r.y,rr*.7,rr*.28,0,0,7);ctx.fill();}
   ctx.restore();ctx.globalAlpha=1;
 }
+const LBLW={};
 function render(){
   ctx.setTransform(RES,0,0,RES,0,0);ctx.imageSmoothingEnabled=false;
   if(B&&B.shake>0)ctx.translate(Math.round(rnd(-B.shake,B.shake)/2),Math.round(rnd(-B.shake,B.shake)/2));
@@ -1028,7 +1041,7 @@ function render(){
     B.ents.forEach(e=>{if(!e.dead)list.push({y:e.y,f:()=>{const s=scl(e),rr=10*s*(e.kind==='boss'?1.5:e.kind==='minion'?.8:1);shadow(e.x,e.y,rr*.9);ctx.strokeStyle=e.kind==='hero'?(e===B.hero?'#38d6ff':'rgba(127,230,255,.75)'):'rgba(255,77,122,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(e.x,e.y,rr,rr*.38,0,0,7);ctx.stroke();
       let aura=null;if(e.kind!=='hero'&&B.pres)aura='#a040ff';if(e.kind==='hero'&&B.atkBuff>0)aura=Math.floor(t*8)%2?'#ffd23f':'#ff8a1a';if(e.tele>0)aura=Math.floor(t*16)%2?'#ff2020':null;
       drawSprite(pickFrame(e.set,e),e.x,e.y,e.z,s,e.face,{sq:e.squash>0?e.squash:0,sqDir:e.squashDir,flash:e.flash>0,aura,alpha:(e.inv>0&&e.kind==='hero'&&Math.floor(t*20)%2)?.5:1});
-      if(e.kind!=='minion'){const lbl=e.kind==='hero'?(e===B.hero?'YOU':'P'+(e.slot+1)):'CPU '+(e.slot+1),top0=e.y-e.z-IH(e.set.idle[0])*s-16;ctx.font='bold 7px sans-serif';const tw=ctx.measureText(lbl).width+6;ctx.fillStyle=e.kind==='hero'?(e===B.hero?'#38d6ff':'#7fe6ff'):'#ff4d7a';ctx.fillRect(Math.round(e.x-tw/2),Math.round(top0),Math.round(tw),9);ctx.beginPath();ctx.moveTo(e.x-3,top0+9);ctx.lineTo(e.x+3,top0+9);ctx.lineTo(e.x,top0+12);ctx.fill();ctx.fillStyle=e.kind==='hero'?'#06203a':'#fff';ctx.fillText(lbl,Math.round(e.x-tw/2+3),Math.round(top0+7));}
+      if(e.kind!=='minion'){const lbl=e.kind==='hero'?(e===B.hero?'YOU':'P'+(e.slot+1)):'CPU '+(e.slot+1),top0=e.y-e.z-IH(e.set.idle[0])*s-16;ctx.font='bold 7px sans-serif';const tw=(LBLW[lbl]||(LBLW[lbl]=ctx.measureText(lbl).width))+6;ctx.fillStyle=e.kind==='hero'?(e===B.hero?'#38d6ff':'#7fe6ff'):'#ff4d7a';ctx.fillRect(Math.round(e.x-tw/2),Math.round(top0),Math.round(tw),9);ctx.beginPath();ctx.moveTo(e.x-3,top0+9);ctx.lineTo(e.x+3,top0+9);ctx.lineTo(e.x,top0+12);ctx.fill();ctx.fillStyle=e.kind==='hero'?'#06203a':'#fff';ctx.fillText(lbl,Math.round(e.x-tw/2+3),Math.round(top0+7));}
       if(e.kind!=='hero'||B.heroes.length>1){const hw=e.kind==='boss'?30:18,top=e.y-e.z-IH(e.set.idle[0])*s-5;ctx.fillStyle='#000';ctx.fillRect(Math.round(e.x-hw/2)-1,Math.round(top)-1,hw+2,4);ctx.fillStyle=e.kind==='hero'?'#3fe07a':e.kind==='boss'?'#ff4a5a':'#ff9a4a';ctx.fillRect(Math.round(e.x-hw/2),Math.round(top),Math.max(0,Math.round(hw*e.hp/e.maxhp)),2);}
       if(e.stunT>0){for(let i=0;i<3;i++){const a=t*6+i*2.1;pxStar(Math.round(e.x+Math.cos(a)*9),Math.round(e.y-IH(e.set.idle[0])*s-4+Math.sin(a)*3),'#ffe04a');}}
       if(e.tele>0){ctx.fillStyle='#ff2020';ctx.font='bold 14px monospace';ctx.fillText('!',e.x-3,e.y-IH(e.set.idle[0])*s-6);}
@@ -1038,14 +1051,14 @@ function render(){
       drawSprite(p.anim<1.4?frameAt(p.set,'cast',p.anim,4):frameAt(p.set,'idle',p.anim,2),p.x,p.y,0,ds(p.y)*1.2,-1,{alpha:p.alpha});
       ctx.fillStyle='#fff';ctx.fillRect(p.x-14,p.y-IH(p.set.idle[0])*1.2-8,28,4);ctx.fillStyle='#a040ff';ctx.fillRect(p.x-14,p.y-IH(p.set.idle[0])*1.2-8,Math.max(0,28*Math.min(1,p.t/8)),4);}});}
     B.sums.forEach(m=>list.push({y:m.type==='truck'&&m.started?Math.max(m.y,m.lane):m.y,f:()=>drawSum(m)}));
-    if(B.meteors)B.meteors.forEach(m=>{const k=clamp(1-m.t/2.5,0,1);ctx.globalAlpha=.35+.5*k;ctx.strokeStyle='#ff2a50';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(m.x,m.y,34,34*.38,0,0,7);ctx.stroke();ctx.fillStyle='rgba(255,40,80,.18)';ctx.beginPath();ctx.ellipse(m.x,m.y,34*k,34*.38*k,0,0,7);ctx.fill();ctx.globalAlpha=1;});
-    if(B.meteors)B.meteors.forEach(m=>{if(m.big||m.t>.75||m.t<=0)return;const k=1-m.t/.75,sx=m.x+70*(1-k),sy=m.y-210*(1-k);ctx.imageSmoothingEnabled=true;const g=ctx.createLinearGradient(sx+28,sy-84,sx,sy);g.addColorStop(0,'rgba(255,120,40,0)');g.addColorStop(1,'rgba(255,170,60,.85)');ctx.strokeStyle=g;ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx+28,sy-84);ctx.lineTo(sx,sy);ctx.stroke();ctx.fillStyle='rgba(255,120,40,.35)';ctx.beginPath();ctx.arc(sx,sy,10,0,7);ctx.fill();ctx.fillStyle='#ff8a2a';ctx.beginPath();ctx.arc(sx,sy,7,0,7);ctx.fill();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(sx,sy,4.5,0,7);ctx.fill();ctx.fillStyle='#fff6d0';ctx.beginPath();ctx.arc(sx-1,sy-1,2.2,0,7);ctx.fill();ctx.imageSmoothingEnabled=false;});
+    if(B.meteors)B.meteors.forEach(m=>{if(m.team==='p'&&m.t>.6)return;const k=clamp(1-m.t/2.5,0,1);ctx.globalAlpha=.35+.5*k;ctx.strokeStyle=m.team==='p'?'#ffe04a':'#ff2a50';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(m.x,m.y,34,34*.38,0,0,7);ctx.stroke();ctx.fillStyle=m.team==='p'?'rgba(255,224,74,.16)':'rgba(255,40,80,.18)';ctx.beginPath();ctx.ellipse(m.x,m.y,34*k,34*.38*k,0,0,7);ctx.fill();ctx.globalAlpha=1;});
+    if(B.meteors)B.meteors.forEach(m=>{if(m.big||m.t>.75||m.t<=0)return;const k=1-m.t/.75,q=m.team==='p'?1.9:1,sx=m.x+(q>1?-130:70)*(1-k),sy=m.y-210*(1-k),dx=q>1?-52:28;ctx.imageSmoothingEnabled=true;const g=ctx.createLinearGradient(sx+dx,sy-84,sx,sy);g.addColorStop(0,m.team==='p'?'rgba(150,80,255,0)':'rgba(255,120,40,0)');g.addColorStop(1,m.team==='p'?'rgba(200,130,255,.9)':'rgba(255,170,60,.85)');ctx.strokeStyle=g;ctx.lineWidth=9*q;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx+dx,sy-84);ctx.lineTo(sx,sy);ctx.stroke();ctx.fillStyle='rgba(255,120,40,.35)';ctx.beginPath();ctx.arc(sx,sy,10*q,0,7);ctx.fill();ctx.fillStyle='#ff8a2a';ctx.beginPath();ctx.arc(sx,sy,7*q,0,7);ctx.fill();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(sx,sy,4.5*q,0,7);ctx.fill();ctx.fillStyle='#fff6d0';ctx.beginPath();ctx.arc(sx-1,sy-1,2.2*q,0,7);ctx.fill();ctx.imageSmoothingEnabled=false;});
     if(window.VFX)VFX.draw(ctx,'back');
     drawRivalLinks(t);
     list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
     B.sums.forEach(m=>{if(m.type==='robot')drawRobotBeams(m);});B.projs.forEach(drawProj);B.lasers.forEach(drawLaser);B.parts.forEach(drawPart);
     if(window.VFX)VFX.draw(ctx,'front');
-    drawMarks(1/60);drawShields(t);drawMotes(t,1/60);
+    drawMarks(FDT);drawShields(t);drawMotes(t,FDT);
     drawCallouts();
     B.nums.forEach(n=>{const a=n.age||0,pop=a<.1?1.8-a*8:1,base=n.big?3:2;ctx.globalAlpha=Math.min(1,n.life*2);drawNum(n.val,n.x,n.y-(a<.15?a*60:9),n.big?'#ffd23f':n.col,Math.max(1,Math.round(base*pop)));ctx.globalAlpha=1;});
     camSwap(false);window.MODE_BATTLE=false;
@@ -1073,7 +1086,7 @@ function say(who,name,text,dur){
   el.classList.toggle('foe',FOES.includes(who));el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
 }
 function dlgTick(){
-  if(!DLG.on)return;DLG.life-=1/60;
+  if(!DLG.on)return;DLG.life-=FDT;
   if(DLG.shown<DLG.text.length){DLG.shown=Math.min(DLG.text.length,DLG.shown+1.2);$('dlgTx').textContent=DLG.text.slice(0,Math.floor(DLG.shown));}
   if(DLG.life<=0){DLG.on=false;$('dlg').classList.remove('on');}
 }
@@ -1270,7 +1283,7 @@ function clashFx(C,text){
   t.style.left=clamp(sx,170,790)+'px';t.style.top=clamp(sy-50,120,330)+'px';$('battle').appendChild(t);setTimeout(()=>t.remove(),1000);
 }
 // 整個畫面震動（點按、答題、激突）
-function stageShake(k){const s=$('stage');if(!s)return;s.classList.remove('tsS','tsM','tsL','tsX');void s.offsetWidth;s.classList.add('ts'+k);clearTimeout(s._ts);s._ts=setTimeout(()=>s.classList.remove('ts'+k),500);}
+function stageShake(k){const s=$('stage');if(!s||window.LOWFX===2)return;s.classList.remove('tsS','tsM','tsL','tsX');void s.offsetWidth;s.classList.add('ts'+k);clearTimeout(s._ts);s._ts=setTimeout(()=>s.classList.remove('ts'+k),500);}
 function tapBurst(x,y,big){
   const st=$('stage');if(!st)return;const n=big?10:6;
   const r=document.createElement('div');r.className='tapRing'+(big?' big':'');r.style.left=x+'px';r.style.top=y+'px';st.appendChild(r);setTimeout(()=>r.remove(),500);
@@ -1289,7 +1302,7 @@ addEventListener('pointerdown',e=>{
 },true);
 // ---------- HD-2D 風格（參考《歧路旅人》）：背景景深、暗角光束、飄浮光點 ----------
 function hdLayers(){
-  {const st=$('stage');if(st)st.classList.toggle('lowfx',!!window.LOWFX);}
+  {const st=$('stage');if(st){st.classList.toggle('lowfx',!!window.LOWFX);st.classList.toggle('low2',window.LOWFX===2);}}
   const s3=$('stage3d');if(s3&&!$('hdDof')){const d=document.createElement('div');d.id='hdDof';s3.insertAdjacentElement('afterend',d);}
   if(!$('hdFx')){const d=document.createElement('div');d.id='hdFx';d.innerHTML='<i class="rays"></i><i class="vig"></i>';$('cv').insertAdjacentElement('afterend',d);}
 }
@@ -1356,7 +1369,7 @@ function heroCharge(full){
   if(!B)return;const hs=heroesAlive();
   hs.forEach((h,i)=>{const col=ATK_COL[h.def.id]||'#ffe04a';
     setTimeout(()=>{if(!B||h.dead)return;
-      callout(h,ATK_NAME[h.def.id]||'必殺光球！',col);ring(h.x,h.y,col);ring(h.x,h.y,'#ffffff');fx('shock',h.x,h.y,{scale:.6});
+      callout(h,h.def.id==='witch'?'絕招・流星雨！':ATK_NAME[h.def.id]||'必殺光球！',col);ring(h.x,h.y,col);ring(h.x,h.y,'#ffffff');fx('shock',h.x,h.y,{scale:.6});
       for(let k=0;k<(window.LOWFX?5:full?10:6);k++)B.parts.push({x:h.x+rnd(-10,10),y:h.y+rnd(-3,3),z:rnd(0,8),vx:0,vy:0,vz:rnd(120,260),life:.55,max:.55,col:pick(['#fff',col,'#ffe04a']),sz:2,grav:-60,type:'streak'});
       h.vz=Math.max(h.vz||0,70);
     },i*90);});
@@ -1387,7 +1400,7 @@ function hud(){
   B.heroes.forEach((h,i)=>setCard('tm'+i,h));B.bosses.forEach((b,i)=>setCard('fo'+i,b));
   const left=needLeft();setH($('needBox'),left>0?`再答對 <b>${left}</b> 題或叫支援，打倒怪人！`:'怪人倒下了！');
   setT($('roundLbl'),'ROUND '+B.round);
-  dlgTick();coachTick();{const qb=$('qbar');if(qb)qb.classList.toggle('low',!!(B.q&&B.D.qTime&&!B.q.answered&&B.q.tLeft<2));}{const q=B.q,hb=$('hintBtn');if(hb&&q){q.age=(q.age||0)+1/60;const stuck=B.phase==='fight'&&!q.answered&&!q.hinted&&B.hintsLeft>0&&(q.tries>=1||q.age>7||(B.D.qTime&&q.tLeft<3)||B.time<12);hb.classList.toggle('nudge',stuck);}}
+  dlgTick();coachTick();{const qb=$('qbar');if(qb)qb.classList.toggle('low',!!(B.q&&B.D.qTime&&!B.q.answered&&B.q.tLeft<2));}{const q=B.q,hb=$('hintBtn');if(hb&&q){q.age=(q.age||0)+FDT;const stuck=B.phase==='fight'&&!q.answered&&!q.hinted&&B.hintsLeft>0&&(q.tries>=1||q.age>7||(B.D.qTime&&q.tLeft<3)||B.time<12);hb.classList.toggle('nudge',stuck);}}
   const tm=Math.ceil(B.time);setT($('timer'),String(tm));$('timer').classList.toggle('low',tm<=10);
   setH($('stars'),'支援星星 <i>'+'★'.repeat(B.stars)+'</i><s>'+'★'.repeat(6-B.stars)+'</s>');
   SUPS.forEach(s=>{const el=$('sup_'+s.id),cd=B.supCd[s.id]||0,busy=s.id!=='atk'&&B.sums.some(m=>m.type===s.id);
@@ -1398,7 +1411,7 @@ function hud(){
   setS($('enemyBuff'),'display',B.pres?'block':'none');
   setT($('hintN'),'求救提示 x'+B.hintsLeft);if($('hintBtn').disabled!==(B.hintsLeft<=0))$('hintBtn').disabled=B.hintsLeft<=0;
   // 對話泡泡位置
-  for(const bb of BUBS){bb.life-=1/60;const e=bb.ent;
+  for(const bb of BUBS){bb.life-=FDT;const e=bb.ent;
     let top=e.set?IH(e.set.idle[0])*(e.base||1)*(e.size||1)*ds(e.y)*(e.kind&&e.kind!=='pres'?1.3:1):40;if(e.kind==='pres')top=IH(e.set.idle[0])*1.2*ds(e.y);
     const pp=(B&&MODE==='battle')?PROJ(e.x,e.y):{x:e.x,y:e.y};setS(bb.el,'left',Math.round(pp.x*2)+'px');setS(bb.el,'top',Math.round((pp.y-(e.z||0)-top)*2-4)+'px');
     if(bb.life<=0||(e.dead))bb.el.remove();}
@@ -1434,8 +1447,8 @@ function setupInput(){
 // ---------- 主迴圈 ----------
 // 自動偵測：戰鬥中連續 2 秒平均低於約 40fps，就切換成低特效模式（手機、平板常用）
 const FPSM={t:0,n:0};
-function setLowFx(on){window.LOWFX=on;const s=stage;if(s)s.classList.toggle('lowfx',on);try{localStorage.setItem('xwb_lowfx',on?'1':'0');}catch(e){}}
-try{if(localStorage.getItem('xwb_lowfx')==='1')window.LOWFX=true;}catch(e){}
+function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx',on===2?'2':on?'1':'0');}catch(e){}}
+try{const v=localStorage.getItem('xwb_lowfx');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
 // 防當機：任何一個小錯誤都不能讓整個遊戲停住。錯誤記在 localStorage（xwb_errs），方便之後查原因
 const ERRLOG=[];
 function logErr(where,e){try{const s=new Date().toISOString().slice(5,19)+' '+where+' '+(e&&e.message||e)+' '+((e&&e.stack)||'').split('\n').slice(1,3).join(' ').replace(/\s+/g,' ').slice(0,200);
@@ -1444,14 +1457,14 @@ function logErr(where,e){try{const s=new Date().toISOString().slice(5,19)+' '+wh
 addEventListener('error',e=>logErr('win',e.error||e.message));
 addEventListener('unhandledrejection',e=>logErr('promise',e.reason));
 // 效能：最多每秒 60 幀。90／120Hz 的手機螢幕原本會畫到 2 倍次數，顯示卡負擔加倍
-let nextFrameT=0;
+let nextFrameT=0,FDT=1/60; // FDT：這一幀實際經過的秒數（對話框、光圈的倒數用，慢的平板才不會停太久）
 function loop(ts){
   requestAnimationFrame(loop); // 先排下一幀：就算這一幀出錯，下一幀還是會跑
   if(ts<nextFrameT-4)return;
-  nextFrameT=ts-nextFrameT>50?ts+1000/60:nextFrameT+1000/60;
-  const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;
+  const gap=window.LOWFX===2?1000/30:1000/60;nextFrameT=ts-nextFrameT>50?ts+gap:nextFrameT+gap;
+  const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;FDT=Math.min(.1,raw)||1/60;
   // 戰鬥中 2 秒內平均低於約 48fps，或卡頓（一幀超過 0.06 秒）出現 5 次以上，就自動切換成低特效模式
-  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&!window.LOWFX&&raw>0&&raw<.3){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);FPSM.t=FPSM.n=FPSM.slow=0;}}
+  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&window.LOWFX!==2&&raw>0&&raw<.3){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(!window.LOWFX){if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);}else{FPSM.bad=FPSM.t/FPSM.n>1/38||FPSM.slow>=8?(FPSM.bad||0)+1:0;if(FPSM.bad>=2)setLowFx(2);} /* 低特效還是慢（連續 4 秒低於 38fps）→ 流暢模式 */FPSM.t=FPSM.n=FPSM.slow=0;}}
   try{if(!document.hidden&&MODE==='battle')update(dt);}catch(e){logErr('update',e);}
   try{render();}catch(e){logErr('render',e);try{for(let i=0;i<30;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}
   try{hud();}catch(e){logErr('hud',e);}
