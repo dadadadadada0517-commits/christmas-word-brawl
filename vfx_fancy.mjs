@@ -59,6 +59,20 @@ const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-W / U / 2, W / U / 2, H / U / 2, -H / U / 2, 0.1, 200);
 cam.position.set(W / U / 2, -H / U / 2, 60); cam.lookAt(W / U / 2, -H / U / 2, 0);
 const live = [];
+// 常用特效做完不丟掉，重設後再用：每次重建一個爆炸要算上萬個頂點，慢的平板會頓一下
+const POOLED = new Set(['explode', 'ink', 'shock', 'puff', 'burst', 'hitRed', 'hitStar']);
+const POOL = {}, DEF = {}; // DEF：每種特效原本的設定（顏色等），再用之前先還原，不會殘留上一次的顏色
+function take(name, e, opts) {
+  const fx = POOL[name] && POOL[name].pop();
+  if (fx) { try { fx.setOptions({ ...DEF[name], ...e[1], ...(opts || {}) }); fx.reset(); fx.group.scale.setScalar(1); fx.group.rotation.set(0, 0, 0); fx.group.visible = true; return fx; } catch (er) { try { fx.dispose(); } catch (e2) {} } }
+  return e[0]({ ...e[1], ...(opts || {}) });
+}
+function give(name, fx) {
+  scene.remove(fx.group);
+  const p = POOL[name] || (POOL[name] = []);
+  if (POOLED.has(name) && DEF[name] && fx.setOptions && fx.reset && p.length < 4) { p.push(fx); return; }
+  try { fx.dispose(); } catch (e) {}
+}
 const KEEP = []; // 預熱用的特效副本（保留著色器快取，不 dispose）
 function place(it) {
   let x, y;
@@ -78,7 +92,7 @@ if (renderer) window.VFX = {
       let same = 0; for (const it of live) if (it.name === name) same++;
       if (same >= (SMALL.has(name) ? 3 : 4)) return null;
     }
-    let fx; try { fx = e[0]({ ...e[1], ...(o.opts || {}) }); } catch (err) { console.warn(name, err); return null; }
+    let fx; try { fx = take(name, e, o.opts); } catch (err) { console.warn(name, err); return null; }
     fx.group.rotation.x = o.tilt != null ? o.tilt : e[4];
     if (o.flip) fx.group.rotation.y = Math.PI;
     if (o.scale) fx.group.scale.setScalar(o.scale);
@@ -98,7 +112,7 @@ if (renderer) window.VFX = {
       if (!it.stopped && it.mode !== 'once' && it.mode !== 'follow' && it.age >= it.life) this.stop(it);
       if (it.mode === 'follow' && !it.stopped && it.age >= it.life) this.stop(it);
       try { it.fx.update(dt); } catch (e) { it.fx.finished = true; }
-      if (it.fx.finished || it.age > it.life + 5) { scene.remove(it.fx.group); try { it.fx.dispose(); } catch (e) {} live.splice(i, 1); }
+      if (it.fx.finished || it.age > it.life + 5) { give(it.name, it.fx); live.splice(i, 1); }
     }
   },
   // 特效畫布直接疊在遊戲畫面上（不再每一幀複製到遊戲畫布，避免顯示卡等待造成卡頓）
@@ -112,24 +126,25 @@ if (renderer) window.VFX = {
   // 預熱：遊戲載入時先把每種特效建立、畫一次，讓顯示卡先編譯好，第一次出招就不會卡一下
   // 每種特效在看不見的特效畫布上實際播放一小段（含爆開），讓顯示卡把所有著色器都編譯好
   prewarm(done) {
-    const names = Object.keys(LIB); let i = 0;
+    const names = [...Object.keys(LIB), ...POOLED]; let i = 0; // 常用的多準備一份，可直接拿來用
     const one = () => {
       if (i >= names.length) { this.warm = true; done && done(); return; }
       const name = names[i++];
       try {
-        const fx = LIB[name][0]({ ...LIB[name][1] }); fx.group.position.set(W / U / 2, -H / U / 2, 0); scene.add(fx.group);
+        const fx = LIB[name][0]({ ...LIB[name][1] }); if (!DEF[name] && fx.settings) DEF[name] = { ...fx.settings }; fx.group.position.set(W / U / 2, -H / U / 2, 0); scene.add(fx.group);
         if (fx.setDirection) fx.setDirection(new THREE.Vector3(1, 0, 0), 0);
         for (let k = 0; k < 14; k++) { try { fx.update(0.05); } catch (e) {} if (k === 6) { try { fx.hit ? fx.hit() : fx.stop && fx.stop(); } catch (e) {} } if (k % 3 === 0) renderer.render(scene, cam); }
         // 重要：不要 dispose！Three.js 會在最後一個材質釋放時把編譯好的著色器丟掉，
         // 下次出招就要重新編譯（每次 20~50ms，偶爾半秒）→ 這就是戰鬥卡頓的主因。
         // 留一份看不見的副本在記憶體，著色器就會一直留在快取裡。
-        scene.remove(fx.group); KEEP.push(fx);
+        if (i > Object.keys(LIB).length) give(name, fx); else { scene.remove(fx.group); KEEP.push(fx); }
       } catch (e) {}
       setTimeout(one, 30);
     };
     one();
   },
-  clear() { for (const it of live) { scene.remove(it.fx.group); try { it.fx.dispose(); } catch (e) {} } live.length = 0; },
+  clear() { for (const it of live) give(it.name, it.fx); live.length = 0; },
+  get pool() { return Object.fromEntries(Object.entries(POOL).map(([k, v]) => [k, v.length])); },
   get count() { return live.length; },
 };
 if (window.VFX) setTimeout(() => { try { window.VFX.prewarm(); } catch (e) {} }, 300);
