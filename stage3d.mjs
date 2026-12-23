@@ -15,15 +15,17 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); // 背景不需要抗鋸齒，省顯示卡
   renderer.setPixelRatio(1); renderer.setSize(PW, PH, false);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.debug.checkShaderErrors = false;
 } catch (e) { console.warn('3D 舞台無法使用，改用平面背景', e); }
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x1a2050, 34, 70);
 const cam = new THREE.PerspectiveCamera(36, PW / PH, 0.1, 200);
 const loader = new THREE.TextureLoader();
+let texLeft = 0; // 還沒載好的圖
+const texDone = () => { if (--texLeft <= 0) setTimeout(() => { if (window.STAGE3D) window.STAGE3D.warmUp(); }, 0); };
 const tex = (url, flip) => {
-  const t = loader.load(url, () => { if (window.STAGE3D) window.STAGE3D._drawn = false; }); t.colorSpace = THREE.SRGBColorSpace;
+  texLeft++; const t = loader.load(url, () => { if (window.STAGE3D) window.STAGE3D._drawn = false; texDone(); }, undefined, texDone); t.colorSpace = THREE.SRGBColorSpace;
   if (renderer) t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   if (flip) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; }
   return t;
@@ -82,5 +84,7 @@ window.STAGE3D = renderer ? {
     if (this._drawn && key === this._key) return;
     this._key = key; this._drawn = true; renderer.render(scene, cam);
   },
+  // 預熱：讀取畫面時先畫一次，把圖片送進顯示卡、編好著色器（原本擠在第一場開打那一格）
+  warmUp() { if (this.warm) return; try { renderer.render(scene, cam); } catch (e) {} this._drawn = false; this.warm = true; },
   get angle() { return th; },
 } : null;

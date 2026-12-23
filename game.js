@@ -231,7 +231,7 @@ function refreshSel(){
   const sl=$('p1Slots');sl.classList.toggle('duel',duel);sl.innerHTML='';[0,1].forEach(i=>{const id=SEL.partners[i];const d=document.createElement('div');d.className='sl'+(id?' f':'');d.innerHTML=id?`<img src="${portraitURL(heroById(id).spr)}">`:'夥伴'+(i+1);sl.appendChild(d);});
   document.querySelectorAll('.dbtn').forEach(b=>b.classList.toggle('sel',b.dataset.d===SEL.diff));
   const d=DIFF[SEL.diff];$('modeDiff').textContent=d.name;$('cpuDiffName').textContent=d.name;
-  $('cpuDesc').innerHTML=duel?`1 個怪人・一對一單挑（沒有小怪）<br>${d.grade}單字・怪人只怕答題絕招和支援（約 ${d.need} 題）`:`${d.foes} 個怪人＋2 個小怪<br>${d.grade}單字・小怪用普攻打倒，怪人只怕答題絕招和支援（約 ${d.need} 題）`;
+  $('cpuDesc').innerHTML=duel?`1 個怪人・一對一單挑（沒有小怪）<br>${d.grade}單字・最後要靠答題絕招或支援打倒（約 ${d.need} 題）`:`${d.foes} 個怪人＋2 個小怪<br>${d.grade}單字・小怪用普攻打倒，怪人最後要靠答題絕招或支援（約 ${d.need} 題）`;
   $('goBtn').disabled=!teamReady();
   $('heroInfo').textContent=duel?(SEL.hero?'準備好了！按「出發！」開始單挑':'點一位英雄出戰'):teamReady()?'隊伍完成！按「出發！」開始戰鬥':(SEL.hero?`再選 ${2-SEL.partners.length} 位夥伴`:'先選隊長：男生或女生');
 }
@@ -282,7 +282,7 @@ function startRound(){
   B.ents=[...B.heroes,...B.bosses];
   (B.duel?[]:[[440,152],[440,194]]).forEach(([x,y])=>{const m=newEnt('minion',{hp:30,melee:5,spd:B.D.minSpd},'minion',x,y,-1,.95);m.spc=rnd(.5,2);B.ents.push(m);});B.projs=[];B.lasers=[];B.parts=[];B.nums=[];B.sums=[];B.pres=null;
   B.meteors=[];B.brokeShown=false;B.shieldFx=0;B.need=D.need;B.segDone=0;B.time=D.time||ROUND_TIME;/* 簡單組一回合 30 秒，其他 40 秒 */B.minT=D.minEvery*.7;B.presT=!B.duel&&Math.random()<D.presP?rnd(...(D.presAt||[4,8])):1e9;/* 怪獸社長：每回合抽一次（簡單 15%、中等 45%、困難 80%），抽中就在開打後 4～8 秒出現（簡單 14～20 秒） */warmUp();if(B.presT<1e8)presPrep();B.atkBuff=0;B.hintsLeft=D.hints;B.shake=0;B.flashA=0;B.flashC='#fff';
-  B.phase='intro';B.phaseT=0;B.input={x:0,y:0,fire:false,melee:false};B.freeze=false;$('cv').classList.remove('lose');$('endCard').classList.remove('on');
+  B.phase='intro';B.phaseT=0;B.input={x:0,y:0,fire:false,melee:false};B.freeze=false;$('cv').classList.remove('lose');$('endCard').classList.remove('on');$('battle').classList.remove('ended');
   clearBubbles();clearDlg();B.lastWin=null;if(window.VFX)VFX.clear();
   AUDIO.bgm(battleTrack());
   banner('ROUND '+B.round,'準備開始！');B.chatT=4;B.clashT=null;enterLines();AUDIO.play('round_start');
@@ -297,7 +297,7 @@ function endCard(win,title,sub){
   const c=$('endCard'),lead=B.team[0],mood=win===true?'cheer':win===false?'sad':'idle';
   $('ecImg').src=(typeof PORTRAITS!=='undefined'&&PORTRAITS[lead.spr+'_'+mood])||portraitURL(lead.spr);
   $('ecT').textContent=title;$('ecT').dataset.t=title;$('ecS').textContent=sub;
-  c.className='on '+(win===true?'win':win===false?'lose':'win');void c.offsetWidth;
+  c.className='on '+(win===true?'win':win===false?'lose':'win');$('battle').classList.add('ended');void c.offsetWidth;
   clearTimeout(c._t);const tp=$('ecTap');tp.classList.remove('on');c._t=setTimeout(()=>tp.classList.add('on'),900);
 }
 // 回合結束後，點畫面或按 Enter／空白鍵才繼續
@@ -318,7 +318,7 @@ function roundEnd(win,why){
     for(let i=0;i<60;i++)B.parts.push({x:rnd(40,440),y:rnd(FY0,FY1),z:rnd(60,140),vx:rnd(-40,40),vy:0,vz:rnd(-20,40),life:2.4,max:2.4,col:pick(['#ffd23f','#ff4d7a','#38d6ff','#3fe07a','#ffffff']),sz:3,grav:40});
     heroesAlive().forEach(h=>fx('gold',h.x,h.y-40,{scale:.7}));
     AUDIO.play('win',.8);
-    say(lead.spr,lead.name,lineFor(B.hero,'win')||'耶！我們贏了！');
+    say(lead.spr,lead.name,pick(['耶！我們贏了！','太棒了！聖誕校園守住了！','贏了！大家的英文好厲害！']));
     endCard(true,'勝利！',B.wins[0]>=winsNeed()?'整場勝利！好厲害！':'這回合我們贏了！');
   }else if(win===false){
     // 輸：畫面定格、變灰，英雄維持被打中的動作
@@ -326,7 +326,7 @@ function roundEnd(win,why){
     B.heroes.forEach(h=>{h.koShow=h.dead;h.dead=false;h.hurtT=99;h.flash=0;h.vx=h.vy=0;});
     bossesAlive().forEach(b=>b.winT=99);
     AUDIO.play('lose',.8);
-    say(lead.spr,lead.name,lineFor(B.hero,'lose')||'嗚…輸了…');
+    say(lead.spr,lead.name,pick(['嗚…輸了…','差一點點…再來一次！','沒關係，下次一定贏！']));
     endCard(false,why==='time'?'時間到…':'輸了…',B.wins[1]>=winsNeed()?'下次多答對幾題就能贏！':'下一回合再加油！');
   }else endCard(null,'平手！','再來一回合！');
   // 停在勝利／輸了的畫面，按一下才繼續
@@ -353,17 +353,24 @@ function nextQ(){
   B.q={w,opts,answered:false,tries:0,lock:0,hinted:false,tLeft:B.D.qTime};let qb=$('qbar');if(!qb){qb=document.createElement('div');qb.id='qbar';qb.innerHTML='<i></i>';$('quiz').appendChild(qb);}qb.style.display=B.D.qTime?'block':'none';
   const qt=$('qText');
   qt.innerHTML=(w[2]?`<span class="emo">${w[2]}</span>`:'')+`<span class="zh">${w[1]}</span><span class="lv">${B.D.grade}<br>選出正確的英文</span>`;
-  const box=$('opts');box.innerHTML='';[qt,box].forEach(el=>{el.classList.remove('qin');void el.offsetWidth;el.classList.add('qin');});
+  const box=$('opts');box.innerHTML='';{const o=!B._qo;B._qo=o;[qt,box].forEach(el=>{el.classList.toggle('qin',o);el.classList.toggle('qin2',!o);});} /* 兩個一樣的動畫輪流用，不必強制重排 */
   // 4 個選項（困難）排成 2x2，每個按鈕比較寬、字比較大
   $('battle').classList.toggle('q4',n>3);
   opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';const two=n<4&&o[0].length>12&&o[0].includes(' ');b.innerHTML='<span class="k">'+(i+1)+'</span>'+(two?'<span class="ft" style="display:inline-block;line-height:.95;text-align:center">'+o[0].replace(' ','<br>')+'</span>':o[0]); /* 太長的（gingerbread man）排成兩行，字才夠大 */
     b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();answer(i);};box.appendChild(b);});
   // 字自動縮到剛好一行放得下（中文題目最大 36px、英文選項最大 30px），不會斷行、不會被擋住
-  const zh=qt.querySelector('.zh');if(zh)fitText(zh,n>3?34:36,18,w[2]?0:36);
-  [...box.children].forEach(b=>fitText(b,n>3?30:b.querySelector('.ft br')?25:28,13));
+  const zh=qt.querySelector('.zh');fitAll([...(zh?[[zh,n>3?34:36,18,w[2]?0:36]]:[]),...[...box.children].map(b=>[b,n>3?30:b.querySelector('.ft br')?25:28,13,0])],()=>{ /* 順便記下頭像、選項的位置，答對噴星星時就不用再量 */
+    const at=(el,ky)=>{let x=el.offsetWidth/2,y=el.offsetHeight*ky;for(let e=el;e&&e.id!=='battle';e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop;}return [x,y];};B._pos={pt:at($('leadPt'),.35),op:[...box.children].map(b=>at(b,.5))};});
   $('combo').textContent=B.combo>=2?'連續答對 x'+B.combo:'';
 }
 // 把文字包進 span 量實際寬度（置中的文字往兩邊溢出時 scrollWidth 量不到），超過就一點一點縮小字
+// 一次處理好幾個：先全部設成最大、再一起量、再一起改（原本量一個改一個，瀏覽器要重排十幾次）
+function fitAll(L,read){
+  const T=L.map(([el,max])=>{let t=el.querySelector(':scope>.ft');if(!t){t=document.createElement('span');t.className='ft';[...el.childNodes].forEach(n=>{if(n.nodeType===3)t.appendChild(n);});el.appendChild(t);}el.style.fontSize=max+'px';return t;});
+  const M=L.map(([el,max,min,extra],i)=>{const cs=getComputedStyle(el);return [el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(extra||0)-2,T[i].offsetWidth];});if(read)read();
+  const S=L.map(([el,max,min],i)=>{const [a,w]=M[i],s=w>a?Math.max(min,Math.floor(max*a/w)):max;if(s!==max)el.style.fontSize=s+'px';return s;});
+  L.forEach(([el,max,min,extra],i)=>{if(S[i]!==max&&S[i]>min&&T[i].offsetWidth>M[i][0])fitText(el,S[i]-1,min,extra);}); // 四捨五入差一點點時再縮
+}
 function fitText(el,max,min,extra){
   let t=el.querySelector(':scope>.ft');if(!t){t=document.createElement('span');t.className='ft';[...el.childNodes].forEach(n=>{if(n.nodeType===3)t.appendChild(n);});el.appendChild(t);}
   const cs=getComputedStyle(el),avail=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(extra||0)-2;
@@ -548,10 +555,13 @@ const ATK_NAME={blue:'電漿三連發！',red:'愛心散射！',moon:'月餅迴�
 const ATK_COL={blue:'#4aa8ff',red:'#ff5a8a',moon:'#ffb21a',syringe:'#38d6ff',mountain:'#c8b898',bunny:'#ff9ac0',chief:'#ff2a4a',witch:'#ffe04a'};
 // 招式名稱：在角色頭上跳出大字
 function callout(e,text,col){if(!text||!B)return;(B.callouts||(B.callouts=[])).push({e,text,col:col||ATK_COL[e.def.id]||'#fff',t:0});}
+// 招式名稱的描邊字很吃力：每種只畫一次，存成圖重複貼
+const CIMG=new Map();
+function calloutImg(text,col){const k=text+col;let c=CIMG.get(k);if(c)return c;const Z=5,F="900 11px 'Noto Sans TC',sans-serif";c=document.createElement('canvas');let g=c.getContext('2d');g.font=F;const w=Math.ceil(g.measureText(text).width)+8;c.width=w*Z;c.height=20*Z;c.w=w;g=c.getContext('2d');g.scale(Z,Z);g.translate(w/2,14);g.font=F;g.textAlign='center';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#050818';g.strokeText(text,0,0);g.fillStyle=col;g.fillText(text,0,0);g.fillStyle='rgba(255,255,255,.55)';g.fillText(text,0,-1);if(CIMG.size>60)CIMG.clear();CIMG.set(k,c);return c;}
 function drawCallouts(dt){
-  if(!B.callouts)return;ctx.save();ctx.textAlign='center';ctx.font="900 11px 'Noto Sans TC',sans-serif";ctx.lineJoin='round';
+  if(!B.callouts)return;ctx.save();ctx.imageSmoothingEnabled=true;
   for(const c of B.callouts){const e=c.e,k=Math.min(1,c.t/.12),a=c.t>.9?Math.max(0,1-(c.t-.9)/.3):1,y=e.y-(e.z||0)-IH(e.set.idle[0])*scl(e)-22-c.t*8,sc=.6+.4*k+(k<1?0:Math.max(0,.15-(c.t-.12))*1.5);
-    ctx.globalAlpha=a;ctx.save();ctx.translate(e.x,y);ctx.scale(sc,sc);ctx.lineWidth=4;ctx.strokeStyle='#050818';ctx.strokeText(c.text,0,0);ctx.fillStyle=c.col;ctx.fillText(c.text,0,0);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillText(c.text,0,-1);ctx.restore();}
+    ctx.globalAlpha=a;ctx.save();ctx.translate(e.x,y);ctx.scale(sc,sc);const im=calloutImg(c.text,c.col);ctx.drawImage(im,-im.w/2,-14,im.w,20);ctx.restore();}
   ctx.restore();ctx.globalAlpha=1;
 }
 function shotP(e,o){const p=Object.assign({team:'p',vy:0,life:2.2,r:6,hitSet:new Set(),spin:0},o);B.projs.push(p);return p;}
@@ -1111,7 +1121,7 @@ function render(){
 
 // ---------- 2.5D 戰場背景 ----------
 const FLOGO=new Image();FLOGO.src='floor_logo.webp';
-const BGIMG=new Image();BGIMG.src='bg_school.jpg';BGIMG.onerror=()=>{BGIMG.onerror=null;BGIMG.src='bg_top.jpg';};//BGIMG.onerror=()=>{BGIMG.onerror=null;BGIMG.src='bg_arena.jpg';};
+const BGIMG=new Image(),BGSRC='bg_school.jpg';if(!window.STAGE3D)BGIMG.src=BGSRC;BGIMG.onerror=()=>{BGIMG.onerror=null;BGIMG.src='bg_top.jpg';};//BGIMG.onerror=()=>{BGIMG.onerror=null;BGIMG.src='bg_arena.jpg';};
 
 // ---------- 戰鬥對話框（有頭像） ----------
 const PORTRAIT_KEY={chief:'principal',president:'shacho'};
@@ -1161,16 +1171,15 @@ function coachTick(){
 }
 // 題目框特效
 function quizFx(good,btn){
-  const pt=$('leadPt');if(pt){pt.classList.remove('fxGood','fxBad');void pt.offsetWidth;pt.classList.add(good?'fxGood':'fxBad');
-    const r=pt.getBoundingClientRect(),st=$('stage').getBoundingClientRect(),px=(r.left+r.width/2-st.left)/SCALE,py=(r.top+r.height*.35-st.top)/SCALE;
-    if(good){for(let i=0;i<10;i++){const s=document.createElement('span');s.className='qfx';s.textContent=pick(['⭐','✨','💛','🌟']);const a=-Math.PI*(.15+.7*Math.random()),d=50+Math.random()*60;s.style.left=px+'px';s.style.top=py+'px';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',(Math.sin(a)*d)+'px');s.style.setProperty('--r',(Math.random()*360)+'deg');$('battle').appendChild(s);setTimeout(()=>s.remove(),850);}}
+  const few=!!window.LOWFX,pos=B&&B._pos;if(!pos)return;
+  const pt=$('leadPt');if(pt){const [px,py]=pos.pt;reAnim(pt,['fxGood','fxBad'],good?'fxGood':'fxBad');
+    if(good){for(let i=0;i<(few?5:10);i++){const s=document.createElement('span');s.className='qfx';s.textContent=pick(['⭐','✨','💛','🌟']);const a=-Math.PI*(.15+.7*Math.random()),d=50+Math.random()*60;s.style.left=px+'px';s.style.top=py+'px';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',(Math.sin(a)*d)+'px');s.style.setProperty('--r',(Math.random()*360)+'deg');$('battle').appendChild(s);setTimeout(()=>s.remove(),850);}}
     else{const s=document.createElement('span');s.className='sweat';s.textContent='💦';s.style.left=(px+18)+'px';s.style.top=(py-30)+'px';$('battle').appendChild(s);setTimeout(()=>s.remove(),850);}}
-  const q=$('quiz');q.classList.remove('flashGood','flashBad');void q.offsetWidth;q.classList.add(good?'flashGood':'flashBad');
-  const sf=$('screenFlash');sf.className='';void sf.offsetWidth;sf.className=good?'good':'bad';
-  if(good&&btn){const r=btn.getBoundingClientRect(),st=$('stage').getBoundingClientRect(),cx=(r.left+r.width/2-st.left)/SCALE,cy=(r.top+r.height/2-st.top)/SCALE;
-    for(let i=0;i<14;i++){const s=document.createElement('span');s.className='qfx';s.textContent=pick(['⭐','✨','🌟','❄️','🎉']);
+  const oi=btn&&btn.parentNode?[...btn.parentNode.children].indexOf(btn):-1;if(good&&pos.op[oi]){const [cx,cy]=pos.op[oi];
+    for(let i=0;i<(few?6:14);i++){const s=document.createElement('span');s.className='qfx';s.textContent=pick(['⭐','✨','🌟','❄️','🎉']);
       const a=Math.random()*Math.PI*2,d=60+Math.random()*90;s.style.left=cx+'px';s.style.top=cy+'px';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',(Math.sin(a)*d-40)+'px');s.style.setProperty('--r',(Math.random()*360)+'deg');
       $('battle').appendChild(s);setTimeout(()=>s.remove(),850);}}
+  reAnim($('quiz'),['flashGood','flashBad'],good?'flashGood':'flashBad');reAnim($('screenFlash'),['good','bad'],good?'good':'bad');
 }
 
 // ---------- 角色碎碎念：依戰況（平常／快贏／快輸）輪流講話 ----------
@@ -1316,6 +1325,7 @@ function clashStep(e,dt){
 function clashFx(C,text){
   const p=PROJ(C.mx,C.my),sx=p.x*2,sy=(p.y-22)*2;
   const sp=$('speedFx');if(sp){sp.style.setProperty('--x',sx+'px');sp.style.setProperty('--y',sy+'px');reAnim(sp,['on'],'on');}
+  const old=$('battle').querySelectorAll('.clashTxt');if(old.length){if(text[0]==='激')return;old.forEach(o=>o.remove());} // 一次只留一個大字，不要疊在一起
   const t=document.createElement('div');t.className='clashTxt';
   t.innerHTML='<div class="burst"></div>'+[...text].map(c=>`<span data-t="${c}"${/[！!]/.test(c)?' class="ex"':''}><i>${c}</i></span>`).join('');
   t.style.left=clamp(sx,170,790)+'px';t.style.top=clamp(sy-50,120,330)+'px';$('battle').appendChild(t);setTimeout(()=>t.remove(),1000);
@@ -1487,8 +1497,8 @@ function setupInput(){
 // ---------- 主迴圈 ----------
 // 自動偵測：戰鬥中連續 2 秒平均低於約 40fps，就切換成低特效模式（手機、平板常用）
 const FPSM={t:0,n:0};
-function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx',on===2?'2':on?'1':'0');}catch(e){}}
-try{const v=localStorage.getItem('xwb_lowfx');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
+function setLowFx(on){window.LOWFX=on;const s=stage;if(s){s.classList.toggle('lowfx',!!on);s.classList.toggle('low2',on===2);}if(on===2&&window.VFX)VFX.clear();try{localStorage.setItem('xwb_lowfx3',on===2?'2':on?'1':'0');}catch(e){}}
+try{const v=localStorage.getItem('xwb_lowfx3');if(v==='1')window.LOWFX=true;if(v==='2')window.LOWFX=2;}catch(e){}
 // 防當機：任何一個小錯誤都不能讓整個遊戲停住。錯誤記在 localStorage（xwb_errs），方便之後查原因
 const ERRLOG=[];
 function logErr(where,e){try{const s=new Date().toISOString().slice(5,19)+' '+where+' '+(e&&e.message||e)+' '+((e&&e.stack)||'').split('\n').slice(1,3).join(' ').replace(/\s+/g,' ').slice(0,200);
@@ -1504,7 +1514,7 @@ function loop(ts){
   const gap=window.LOWFX===2?1000/30:1000/60;nextFrameT=ts-nextFrameT>50?ts+gap:nextFrameT+gap;
   const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;FDT=Math.min(.1,raw)||1/60;
   // 戰鬥中 2 秒內平均低於約 48fps，或卡頓（一幀超過 0.06 秒）出現 5 次以上，就自動切換成低特效模式
-  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&window.LOWFX!==2&&raw>0&&raw<1){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(FPSM.n/FPSM.t<22&&FPSM.slow/FPSM.n>.6)setLowFx(2); /* 大部分的格子都很慢（不是只頓一下）→ 不用一級一級降，直接進流暢模式 */else if(!window.LOWFX){if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);}else{FPSM.bad=FPSM.t/FPSM.n>1/38||FPSM.slow>=8?(FPSM.bad||0)+1:0;if(FPSM.bad>=2)setLowFx(2);} /* 低特效還是慢（連續 4 秒低於 38fps）→ 流暢模式 */FPSM.t=FPSM.n=FPSM.slow=0;}}
+  if(MODE==='battle'&&B&&B.phase==='fight'&&!document.hidden&&window.LOWFX!==2&&raw>0&&raw<1&&(B.fT=(B.fT||0)+raw)>1.5){FPSM.t+=raw;FPSM.n++;if(raw>.06)FPSM.slow=(FPSM.slow||0)+1;if(FPSM.t>=2){if(FPSM.n/FPSM.t<22&&FPSM.slow/FPSM.n>.6)setLowFx(2); /* 大部分的格子都很慢（不是只頓一下）→ 不用一級一級降，直接進流暢模式 */else if(!window.LOWFX){if(FPSM.t/FPSM.n>1/48||FPSM.slow>=5)setLowFx(true);}else{FPSM.bad=FPSM.t/FPSM.n>1/38||FPSM.slow>=8?(FPSM.bad||0)+1:0;if(FPSM.bad>=2)setLowFx(2);} /* 低特效還是慢（連續 4 秒低於 38fps）→ 流暢模式 */FPSM.t=FPSM.n=FPSM.slow=0;}}
   try{if(!document.hidden&&MODE==='battle')update(dt);}catch(e){logErr('update',e);}
   try{render();}catch(e){logErr('render',e);try{for(let i=0;i<30;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}
   try{hud();}catch(e){logErr('hud',e);}
@@ -1512,6 +1522,7 @@ function loop(ts){
 
 buildSprites();buildBG();AUDIO.init();setupInput();
 if(window.LOADER)LOADER.progress(96);
-loadPX().then(()=>{buildSets();setupMenus();refreshSel();requestAnimationFrame(loop);
-  // 背景圖都載好再讓讀取畫面顯示「點一下開始」
-  const imgs=[BGIMG,FLOGO];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.addEventListener('load',r);i.addEventListener('error',r);setTimeout(r,8000);}))).then(()=>{if(window.LOADER)LOADER.ready();});});
+loadPX().then(()=>{buildSets();setupMenus();refreshSel();requestAnimationFrame(loop);window.GAME_OK=true;
+  // 圖、字型、特效和 3D 場地都準備好才進標題畫面（各有時間上限，不會卡住）；先準備好，第一場開打才不會頓
+  const imgs=[BGIMG,FLOGO],t0=performance.now(),flow=window.LOWFX===2,until=(ok,ms)=>new Promise(r=>{const f=()=>ok()||performance.now()-t0>ms?r():setTimeout(f,80);f();});
+  Promise.all([...imgs.map(i=>i.complete?1:new Promise(r=>{i.addEventListener('load',r);i.addEventListener('error',r);setTimeout(r,8000);})),Promise.race([window.FONTS_OK||1,new Promise(r=>setTimeout(r,4000))]),until(()=>!window.STAGE3D||STAGE3D.warm,6000),until(()=>!window.VFX||VFX.warm||flow,7000)]).then(()=>{if(window.LOADER)LOADER.ready();if(!BGIMG.src)setTimeout(()=>{BGIMG.src=BGSRC;},3000);});});

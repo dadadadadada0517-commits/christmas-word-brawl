@@ -14,7 +14,7 @@ const AUDIO={
   init(){
     this.unlock();this.loadBuffers();
     try{if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{this._v=undefined;};}}catch(e){}
-    this.sfxList.forEach(n=>{const a=new Audio();a.preload='auto';a.src='sfx_'+n+'.mp3';a.onerror=()=>{a._bad=true;};this.sfx[n]=a;});
+    this.sfxList.forEach(n=>{const a=new Audio();a.preload=this.ctx?'none':'auto'; /* 已經用 fetch 抓過一次，不要再抓第二次 */a.src='sfx_'+n+'.mp3';a.onerror=()=>{a._bad=true;};this.sfx[n]=a;});
     // 只預先下載標題音樂，其他曲子要播的時候才下載（網路版開得比較快）
     this.musicList.forEach(n=>{const a=new Audio();a.preload=n==='title'?'auto':'none';a.loop=!(n==='victory'||n==='defeat');a.src='music_'+n+'.mp3';a.onerror=()=>{a._bad=true;};this.music[n]=a;});
   },

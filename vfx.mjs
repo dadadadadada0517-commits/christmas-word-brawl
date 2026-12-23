@@ -52,13 +52,14 @@ try {
   renderer.setPixelRatio(1); renderer.setSize(W * RS, H * RS, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor(0x000000, 0);
+  renderer.debug.checkShaderErrors = false; // 正式版不用檢查著色器寫錯沒，這個檢查會讓每個特效停下來等（暖機 19 秒裡佔 13 秒）
 } catch (e) { console.warn('WebGL 無法使用，改用內建特效', e); }
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-W / U / 2, W / U / 2, H / U / 2, -H / U / 2, 0.1, 200);
 cam.position.set(W / U / 2, -H / U / 2, 60); cam.lookAt(W / U / 2, -H / U / 2, 0);
 const live = [];
 // 常用特效做完不丟掉，重設後再用：每次重建一個爆炸要算上萬個頂點，慢的平板會頓一下
-const POOLED = { explode: 1, ink: 1, shock: 1, puff: 1, burst: 1, hitRed: 1, hitStar: 1, thunder: 3, heal: 3, healfield: 3, gold: 3 }; // 數字＝載入時先多備幾份（閃電、補血一次要用三個）
+const POOLED = { explode: 1, ink: 1, shock: 1, puff: 1, burst: 1, hitRed: 1, hitStar: 1, thunder: 3, heal: 3, healfield: 3, gold: 3, power: 3, bolt: 3 }; // 數字＝載入時先多備幾份（閃電、補血一次要用三個）
 const POOL = {}, DEF = {}; // DEF：每種特效原本的設定（顏色等），再用之前先還原，不會殘留上一次的顏色
 function take(name, e, opts) {
   const fx = POOL[name] && POOL[name].pop();
@@ -124,12 +125,12 @@ if (renderer) window.VFX = {
   // 預熱：遊戲載入時先把每種特效建立、畫一次，讓顯示卡先編譯好，第一次出招就不會卡一下
   // 每種特效在看不見的特效畫布上實際播放一小段（含爆開），讓顯示卡把所有著色器都編譯好
   prewarm(done) {
-    const kinds = Object.keys(LIB).length, names = [...Object.keys(LIB), ...Object.entries(POOLED).flatMap(([k, n]) => Array(n).fill(k))]; let i = 0; // 常用的多準備幾份，可直接拿來用
+    const kinds = Object.keys(LIB).length, names = [...Object.keys(LIB), ...Object.entries(POOLED).flatMap(([k, n]) => Array(n).fill(k))]; const first = {}; let i = 0; // 常用的多準備幾份，可直接拿來用
     const one = () => {
       if (i >= names.length) { this.warm = true; done && done(); return; }
       const name = names[i++];
       try {
-        const fx = LIB[name][0]({ ...LIB[name][1] }); if (!DEF[name] && fx.settings) DEF[name] = { ...fx.settings }; fx.group.position.set(W / U / 2, -H / U / 2, 0); scene.add(fx.group);
+        const fx = first[name] || LIB[name][0]({ ...LIB[name][1] }); delete first[name]; if (!DEF[name] && fx.settings) DEF[name] = { ...fx.settings }; fx.group.position.set(W / U / 2, -H / U / 2, 0); scene.add(fx.group);
         if (fx.setDirection) fx.setDirection(new THREE.Vector3(1, 0, 0), 0);
         for (let k = 0; k < (i > kinds ? 5 : 14); k++) { try { fx.update(0.05); } catch (e) {} if (k === 6) { try { fx.hit ? fx.hit() : fx.stop && fx.stop(); } catch (e) {} } if (k % 3 === 0) renderer.render(scene, cam); }
         // 重要：不要 dispose！Three.js 會在最後一個材質釋放時把編譯好的著色器丟掉，
@@ -137,9 +138,17 @@ if (renderer) window.VFX = {
         // 留一份看不見的副本在記憶體，著色器就會一直留在快取裡。
         if (i > kinds) give(name, fx); else { scene.remove(fx.group); KEEP.push(fx); }
       } catch (e) {}
-      setTimeout(one, 30);
+      setTimeout(one, 8);
     };
-    one();
+    // 先把每種特效各做一個，請顯示卡同時編譯全部著色器（一個一個編要好幾倍時間）
+    const all = new THREE.Group(), kindsLeft = Object.keys(LIB); let went = false;
+    const go = () => { if (went) return; went = true; for (const n in first) first[n].group.removeFromParent(); one(); };
+    const make = () => {
+      const n = kindsLeft.shift();
+      if (n) { try { first[n] = LIB[n][0]({ ...LIB[n][1] }); all.add(first[n].group); } catch (e) {} setTimeout(make, 4); return; }
+      try { renderer.compileAsync(all, cam, scene).then(go, go); setTimeout(go, 6000); } catch (e) { go(); }
+    };
+    make();
   },
   clear() { for (const it of live) give(it.name, it.fx); live.length = 0; },
   get pool() { return Object.fromEntries(Object.entries(POOL).map(([k, v]) => [k, v.length])); },

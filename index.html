@@ -12,8 +12,33 @@
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="icon" href="icon-192.png">
 <title>聖誕英語大亂鬥</title>
+<script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
+<link rel="modulepreload" href="./three.module.js">
+<link rel="modulepreload" href="./three.core.js">
+<link rel="modulepreload" href="./vfx-core.js">
+<link rel="modulepreload" href="./effect-plasma-bolt.js">
+<link rel="modulepreload" href="./effect-smoke-puff.js">
+<link rel="modulepreload" href="./effect-energy-burst.js">
+<link rel="modulepreload" href="./effect-fire-explosion.js">
+<link rel="modulepreload" href="./effect-shockwave.js">
+<link rel="modulepreload" href="./effect-revival-bloom.js">
+<link rel="modulepreload" href="./effect-astral-gate.js">
+<link rel="modulepreload" href="./effect-arcane-missile.js">
+<link rel="modulepreload" href="./effect-comic-ink-arcs.js">
+<link rel="modulepreload" href="./effect-thunder-strike.js">
+<link rel="modulepreload" href="./effect-dust-devil.js">
+<link rel="modulepreload" href="./effect-golden-chain-rain.js">
+<link rel="modulepreload" href="./effect-starblade-explosion.js">
+<link rel="modulepreload" href="./effect-healing-field.js">
+<link rel="modulepreload" href="./effect-meteor-strike.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 字型清單（由 tools\build_font.js 產生） -->
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap&text=!%22%23%24%25%26%27()*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%E2%80%94%E2%80%A6%E2%86%92%E2%96%B6%E2%97%80%E2%98%85%E3%80%80%E3%80%81%E3%80%82%E3%80%8C%E3%80%8D%E3%83%BB%E4%B8%80%E4%B8%89%E4%B8%8A%E4%B8%8B%E4%B8%8D%E4%B8%94%E4%B8%9F%E4%B8%AD%E4%B8%BB%E4%B9%85%E4%B9%96%E4%B9%9F%E4%BA%82%E4%BA%86%E4%BA%8B%E4%BA%8C%E4%BA%A4%E4%BA%AB%E4%BA%AE%E4%BA%BA%E4%BB%80%E4%BB%87%E4%BB%8A%E4%BB%98%E4%BB%A3%E4%BB%A4%E4%BB%A5%E4%BB%BB%E4%BB%BD%E4%BC%8D%E4%BC%91%E4%BC%AF%E4%BC%B4%E4%BD%86%E4%BD%8D%E4%BD%8E%E4%BD%8F%E4%BD%95%E4%BD%9C%E4%BD%A0%E4%BD%BF%E4%BE%86%E4%BE%8B%E4%BF%82%E4%BF%9D%E4%BF%A1%E5%80%8B%E5%80%91%E5%80%92%E5%80%9F%E5%81%87%E5%81%8F%E5%81%9A%E5%81%9C%E5%81%B7%E5%82%98%E5%82%99%E5%82%B3%E5%82%B7%E5%83%8F%E5%85%85%E5%85%88%E5%85%89%E5%85%8B%E5%85%A5%E5%85%A7%E5%85%A8%E5%85%A9%E5%85%AC%E5%85%B1%E5%85%B5%E5%86%8D%E5%86%92%E5%86%AC%E5%86%B7%E5%87%86%E5%87%BA%E5%88%86%E5%88%97%E5%88%A5%E5%88%A9%E5%88%B0%E5%88%BA%E5%88%BB%E5%89%87%E5%89%8D%E5%89%9B%E5%89%A9%E5%8A%9B%E5%8A%9F%E5%8A%A0%E5%8B%95%E5%8B%99%E5%8B%9D%E5%8B%9E%E5%8B%A2%E5%8B%A4%E5%8C%85%E5%8D%83%E5%8D%88%E5%8D%A1%E5%8D%B7%E5%8E%AD%E5%8E%B2%E5%8E%BB%E5%8F%83%E5%8F%88%E5%8F%8A%E5%8F%96%E5%8F%A3%E5%8F%AA%E5%8F%AB%E5%8F%AF%E5%8F%B0%E5%8F%B3%E5%90%83%E5%90%84%E5%90%88%E5%90%8C%E5%90%8D%E5%90%91%E5%90%A7%E5%90%B5%E5%90%B9%E5%91%80%E5%91%83%E5%91%8A%E5%91%A2%E5%91%B3%E5%91%BC%E5%91%BD%E5%92%8C%E5%92%9A%E5%92%AA%E5%92%AC%E5%92%B3%E5%93%81%E5%93%87%E5%93%88%E5%93%8E%E5%93%A1%E5%93%A5%E5%93%AA%E5%93%AD%E5%93%BC%E5%95%8A%E5%95%8F%E5%95%9F%E5%95%A6%E5%95%AA%E5%95%BE%E5%96%94%E5%96%9C%E5%96%AE%E5%96%B2%E5%96%B5%E5%97%8E%E5%97%9A%E5%97%A6%E5%98%89%E5%98%9B%E5%98%BB%E5%98%BF%E5%99%A8%E5%99%B4%E5%9A%90%E5%9B%89%E5%9B%9E%E5%9B%AA%E5%9B%B0%E5%9C%8D%E5%9C%92%E5%9C%93%E5%9C%96%E5%9C%98%E5%9C%9F%E5%9C%A8%E5%9C%B0%E5%9D%80%E5%9D%87%E5%9D%A6%E5%9E%82%E5%9E%8B%E5%A0%86%E5%A0%B1%E5%A0%B4%E5%A1%8A%E5%A1%8C%E5%A2%9E%E5%A3%81%E5%A3%93%E5%A3%AF%E5%A3%BA%E5%A4%96%E5%A4%9A%E5%A4%9C%E5%A4%A0%E5%A4%A5%E5%A4%A7%E5%A4%A9%E5%A4%AA%E5%A4%AE%E5%A5%94%E5%A5%97%E5%A5%B3%E5%A5%BD%E5%A6%82%E5%A6%B3%E5%A7%8B%E5%AA%BD%E5%AD%90%E5%AD%97%E5%AD%A2%E5%AD%B8%E5%AE%83%E5%AE%88%E5%AE%89%E5%AE%8C%E5%AE%9A%E5%AE%A4%E5%AE%B3%E5%AE%B6%E5%AE%B9%E5%AE%BF%E5%AF%84%E5%AF%AB%E5%B0%84%E5%B0%88%E5%B0%8D%E5%B0%8F%E5%B0%91%E5%B0%B1%E5%B0%BA%E5%B0%BE%E5%B1%91%E5%B1%B1%E5%B1%B9%E5%B4%A9%E5%B7%A5%E5%B7%A7%E5%B7%A8%E5%B7%AE%E5%B7%B1%E5%B7%B2%E5%B7%BE%E5%B8%AB%E5%B8%B6%E5%B8%B8%E5%B9%95%E5%B9%AB%E5%B9%B3%E5%B9%B4%E5%B9%BE%E5%BA%95%E5%BA%A6%E5%BA%AD%E5%BB%8A%E5%BC%8A%E5%BC%8F%E5%BC%9F%E5%BC%B1%E5%BC%B5%E5%BC%B7%E5%BD%88%E5%BD%A2%E5%BD%A9%E5%BE%80%E5%BE%88%E5%BE%8C%E5%BE%97%E5%BE%9E%E5%BE%A9%E5%BF%83%E5%BF%85%E5%BF%99%E5%BF%AB%E5%BF%BD%E6%80%8E%E6%80%95%E6%80%A7%E6%80%AA%E6%81%AF%E6%83%A1%E6%83%B3%E6%84%8F%E6%84%9B%E6%84%9F%E6%85%A2%E6%85%B6%E6%87%89%E6%88%90%E6%88%91%E6%88%96%E6%88%B0%E6%88%B2%E6%88%B4%E6%89%80%E6%89%81%E6%89%87%E6%89%8B%E6%89%8D%E6%89%93%E6%89%A3%E6%89%B9%E6%89%BE%E6%8A%80%E6%8A%8A%E6%8A%93%E6%8A%95%E6%8A%B1%E6%8B%90%E6%8B%9B%E6%8B%9C%E6%8B%B3%E6%8B%BF%E6%8C%81%E6%8C%89%E6%8C%91%E6%8D%B2%E6%8E%83%E6%8E%89%E6%8E%92%E6%8E%A5%E6%8E%A8" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap&text=%E6%8E%A9%E6%8F%90%E6%8F%9B%E6%8F%B4%E6%90%96%E6%92%90%E6%92%9E%E6%92%A4%E6%92%B2%E6%92%BF%E6%93%87%E6%93%8A%E6%93%8B%E6%93%8D%E6%93%A6%E6%93%B4%E6%94%AF%E6%94%B6%E6%94%B9%E6%94%BB%E6%94%BE%E6%94%BF%E6%95%88%E6%95%91%E6%95%97%E6%95%99%E6%95%A2%E6%95%A3%E6%95%B4%E6%95%B5%E6%95%B8%E6%96%87%E6%96%B0%E6%96%B7%E6%96%B9%E6%97%81%E6%97%8B%E6%97%8F%E6%97%A5%E6%97%A9%E6%98%8E%E6%98%8F%E6%98%93%E6%98%9F%E6%98%A8%E6%98%AF%E6%99%82%E6%99%AE%E6%9A%88%E6%9A%B4%E6%9B%B4%E6%9C%80%E6%9C%83%E6%9C%88%E6%9C%89%E6%9C%8D%E6%9C%9B%E6%9C%9F%E6%9C%AC%E6%9C%B5%E6%9D%96%E6%9D%9F%E6%9D%B1%E6%9D%BF%E6%9E%9C%E6%9E%B6%E6%9F%93%E6%A0%A1%E6%A1%88%E6%A1%8C%E6%A2%81%E6%A3%84%E6%A3%92%E6%A5%9A%E6%A5%AD%E6%A7%B2%E6%A8%82%E6%A8%A1%E6%A8%A3%E6%A8%B9%E6%A9%87%E6%A9%9F%E6%A9%AB%E6%AC%A1%E6%AC%B8%E6%AC%BA%E6%AD%89%E6%AD%8C%E6%AD%A1%E6%AD%A3%E6%AD%A5%E6%AD%A6%E6%AD%AA%E6%AE%B5%E6%AE%BA%E6%AF%8D%E6%AF%8F%E6%AF%92%E6%AF%94%E6%AF%9B%E6%B0%A3%E6%B0%B4%E6%B1%82%E6%B1%BA%E6%B2%92%E6%B2%B9%E6%B3%95%E6%B3%A1%E6%B4%97%E6%B4%BB%E6%B4%BE%E6%B5%81%E6%B6%88%E6%B8%85%E6%B8%9B%E6%BA%96%E6%BB%85%E6%BB%91%E6%BB%BE%E6%BC%8F%E6%BC%A2%E6%BC%BF%E6%BF%80%E7%80%8F%E7%81%A3%E7%82%B8%E7%82%BA%E7%83%88%E7%84%B6%E7%85%99%E7%85%A7%E7%86%B1%E7%87%88%E7%87%9F%E7%87%AD%E7%88%86%E7%88%90%E7%89%86%E7%89%87%E7%89%9B%E7%89%A9%E7%8A%80%E7%8B%99%E7%8B%A1%E7%8C%BE%E7%8D%8E%E7%8D%B8%E7%8E%87%E7%8E%89%E7%8E%A9%E7%8F%AD%E7%8F%BE%E7%90%83%E7%94%9F%E7%94%A8%E7%94%B1%E7%94%B2%E7%94%B7%E7%95%99%E7%95%A2%E7%95%AB%E7%95%B6%E7%96%AB%E7%97%85%E7%97%9B%E7%97%A0%E7%99%A2%E7%99%BB%E7%99%BC%E7%9A%84%E7%9B%92%E7%9B%94%E7%9B%AE%E7%9B%AF%E7%9B%B4%E7%9B%B8%E7%9C%8B%E7%9C%9F%E7%9C%BC%E7%9E%84%E7%9E%A7%E7%9E%AC%E7%9F%A5%E7%9F%B3%E7%A0%B0%E7%A0%B2%E7%A0%B8%E7%A1%AC%E7%A2%8E%E7%A2%BA%E7%A4%BA%E7%A4%BE%E7%A5%9D%E7%A6%AE%E7%A7%8B%E7%A7%92%E7%A7%BB%E7%A8%8B%E7%A9%8D%E7%A9%A9%E7%A9%BA%E7%A9%BF%E7%AA%81%E7%AB%8B%E7%AB%99%E7%AB%9F%E7%AC%AC%E7%AD%89%E7%AD%92%E7%AD%94%E7%AE%97%E7%AF%80%E7%AF%84%E7%B0%A1%E7%B0%BD%E7%B0%BF%E7%B1%83%E7%B2%BE%E7%B3%95%E7%B3%96%E7%B3%9F%E7%B4%80%E7%B4%84%E7%B4%85%E7%B4%99%E7%B4%9A%E7%B4%AF%E7%B5%84%E7%B5%90%E7%B5%95%E7%B5%A1%E7%B5%A6%E7%B5%B1%E7%B6%93%E7%B6%A0%E7%B6%B2%E7%B7%8A%E7%B7%9A%E7%B7%9E%E7%B7%A8%E7%B8%BD%E7%B9%9E%E7%B9%BC%E7%BA%8C%E7%BD%A9%E7%BD%B0%E7%BE%8E%E7%BF%BB%E8%80%81%E8%80%83%E8%80%8C%E8%80%90%E8%80%B3%E8%80%B6%E8%81%96%E8%81%AF%E8%81%BD%E8%82%A1%E8%82%AF%E8%83%8C%E8%83%BD%E8%84%88%E8%84%8A%E8%85%A6%E8%85%B0%E8%87%AA%E8%88%89%E8%89%B2%E8%8A%B1%E8%8B%97%E8%8B%B1%E8%8C%B6%E8%8E%BD%E8%90%BD%E8%91%97%E8%96%87%E8%96%91%E8%97%8D%E8%97%8F%E8%97%A5%E8%99%95%E8%99%9B%E8%99%9F%E8%9B%8B%E8%9E%A2%E8%A0%9F%E8%A1%80%E8%A1%8C%E8%A1%9D%E8%A1%A1%E8%A1%A3%E8%A1%A8%E8%A2%8B%E8%A2%AB%E8%A3%82%E8%A3%9C%E8%A3%9D%E8%A3%A1%E8%A5%AA%E8%A5%BF%E8%A6%81%E8%A6%8B%E8%A6%8F%E8%A6%BD%E8%A7%92%E8%A7%A3%E8%A7%B8%E8%A8%88%E8%A8%8E%E8%A8%97%E8%A8%98%E8%A9%95%E8%A9%9E%E8%A9%A6%E8%A9%B1%E8%A9%B2%E8%AA%8C%E8%AA%8D%E8%AA%95%E8%AA%9E%E8%AA%AA%E8%AA%B0%E8%AA%B2%E8%AB%8B%E8%AC%9D%E8%AD%98%E8%AD%A6%E8%AD%B7%E8%AE%8A%E8%AE%93%E8%B1%86%E8%B1%AA%E8%B2%93%E8%B2%A0%E8%B2%A8%E8%B2%AC%E8%B3%BD%E8%B4%8F%E8%B5%B0%E8%B5%B7%E8%B6%85%E8%B6%95%E8%B7%91%E8%B7%9D%E8%B7%9F%E8%B7%AF%E8%B7%B3%E8%B9%A4%E8%BA%AB%E8%BA%B2%E8%BB%8A%E8%BC%83%E8%BC%89%E8%BC%B8%E8%BC%BE%E8%BD%89%E8%BD%9F%E8%BF%91%E8%BF%94%E8%BF%B4%E8%BF%BD%E9%80%80%E9%80%81%E9%80%83%E9%80%8F%E9%80%99%E9%80%9A%E9%80%9F%E9%80%A3%E9%80%B1%E9%80%B2%E9%81%8A%E9%81%8E%E9%81%93%E9%81%A0%E9%81%B8%E9%82%84%E9%82%8A%E9%82%A3%E9%83%A8%E9%83%BD%E9%85%92%E9%86%92%E9%87%8D%E9%87%8F%E9%87%9D%E9%88%95%E9%88%B4%E9%8C%AF%E9%8D%B5%E9%8E%96%E9%8F%98%E9%8F%A1%E9%8F%A2%E9%90%98%E9%90%BA%E9%91%91%E9%95%B7%E9%96%83%E9%96%8B%E9%96%93%E9%97%9C%E9%99%8D%E9%99%90%E9%99%A4%E9%99%B0%E9%99%B8%E9%9A%8A%E9%9A%A8%E9%9A%AA%E9%9A%B1%E9%9B%84%E9%9B%96%E9%9B%99%E9%9B%9E%E9%9B%A2%E9%9B%A3%E9%9B%A8%E9%9B%AA%E9%9B%B2%E9%9B%B7%E9%9B%BB%E9%9C%80%E9%9C%87%E9%9D%88%E9%9D%A0%E9%9D%A2%E9%9F%B3%E9%9F%BF%E9%A0%81" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap&text=%E9%A0%82%E9%A0%8C%E9%A0%AD%E9%A1%86%E9%A1%8C%E9%A1%98%E9%A2%A8%E9%A2%B1%E9%A3%84%E9%A3%9B%E9%A3%BE%E9%A4%85%E9%A4%8A%E9%A4%90%E9%A4%A1%E9%A6%99%E9%A6%AC%E9%A6%B4%E9%A7%95%E9%A8%8E%E9%A9%9A%E9%AB%94%E9%AB%98%E9%AC%A5%E9%AC%BC%E9%AD%94%E9%B9%B9%E9%B9%BF%E9%BA%BC%E9%BB%83%E9%BB%9E%E9%BC%BB%E9%BD%8A%E9%BE%8D%EF%BC%81%EF%BC%88%EF%BC%89%EF%BC%8B%EF%BC%8C%EF%BC%8F%EF%BC%9A%EF%BC%9B%EF%BC%9F%EF%BD%9C%EF%BD%9E" rel="stylesheet">
+<!-- 字型清單結束 -->
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E6%BF%80%E7%AA%81%EF%BC%81%E5%BF%85%E6%AE%BA%E5%91%BD%E4%B8%AD&display=block" rel="stylesheet">
 <style>
 :root{--ink:#fff;--navy:#0d1330;--navy2:#151d45;--cyan:#38d6ff;--cyan2:#1a8ad8;--pink:#ff4d7a;--pink2:#c01848;--gold:#ffd23f;--gold2:#ffb21a;--green:#3fe07a;--cream:#fff7e6}
@@ -254,9 +279,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #quiz .ribbon{left:auto!important;right:14px}
 #quiz.flashGood{animation:qGood .55s ease-out}
 #quiz.flashBad{animation:qBad .45s ease-out}
-@keyframes qGood{0%{box-shadow:0 0 0 2px #fff,0 0 60px 20px #ffe56a;background:linear-gradient(#5a6ad0,#2a3480)}100%{box-shadow:0 0 0 2px var(--gold2),0 0 22px rgba(255,178,26,.25)}}
-@keyframes qBad{0%{box-shadow:0 0 0 3px #ff4d7a,0 0 50px 16px #ff2a50;transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}100%{box-shadow:0 0 0 2px var(--gold2),0 0 22px rgba(255,178,26,.25);transform:none}}
-#qText.qin,#opts.qin{animation:qIn .28s ease-out}
+/* 2026-12-23 發光改用固定的光暈只變透明度（原本每一格都重畫大片陰影，平板會頓） */
+#qGlow{position:absolute;inset:-2px;border-radius:14px;pointer-events:none;opacity:0;will-change:opacity;background:rgba(150,170,255,.35);box-shadow:0 0 0 3px #fff,0 0 44px 14px #ffe56a}
+#quiz.flashBad #qGlow{background:rgba(255,60,100,.25);box-shadow:0 0 0 3px #ff4d7a,0 0 40px 12px #ff2a50}
+#quiz.flashGood #qGlow,#quiz.flashBad #qGlow{animation:fxFade .55s ease-out}
+@keyframes qGood{from{opacity:1}to{opacity:1}}
+@keyframes qBad{0%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}100%{transform:none}}
+#qText.qin,#opts.qin{animation:qIn .28s ease-out}#qText.qin2,#opts.qin2{animation:qInB .28s ease-out}
+@keyframes qInB{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 @keyframes qIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 #qbar.low i{animation:blink .25s infinite}
 .qfx{position:absolute;pointer-events:none;font-size:22px;z-index:20;animation:qfx .8s ease-out forwards}
@@ -272,7 +302,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #hintBtn.m-urge{box-shadow:0 0 0 2px #ff4d7a,0 0 18px #ff4d7a;animation:urge .5s infinite alternate}
 @keyframes hop{50%{transform:translateY(-8px)}}
 @keyframes wob{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-@keyframes urge{to{box-shadow:0 0 0 3px #ff4d7a,0 0 28px #ff4d7a}}
+@keyframes urge{to{transform:scale(1.03)}}
 #coachTalk{position:absolute;left:342px;bottom:164px;max-width:320px;background:#fff;color:#141a40;border:2px solid #050818;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:900;box-shadow:0 3px 0 #050818;z-index:6;transition:opacity .2s}
 #coachTalk:after{content:'';position:absolute;left:30px;bottom:-9px;border:7px solid transparent;border-top-color:#050818;border-bottom:0}
 #coachTalk.urge{background:#ffe0e6;color:#a0102a;animation:wob .2s 3}
@@ -286,10 +316,11 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #leadPt.fxGood{animation:ptGood .7s ease-out}
 #leadPt.fxGood img{animation:hop .35s ease-out 2}
 #leadPt.fxGood #leadFx{background:radial-gradient(circle at 50% 40%,rgba(255,240,150,.85),rgba(255,210,63,0) 70%);animation:fxFade .7s ease-out forwards}
-@keyframes ptGood{0%{box-shadow:0 0 0 3px #fff,0 0 30px 12px #ffd23f;transform:scale(1.12)}100%{box-shadow:0 0 0 2px var(--cyan);transform:none}}
+#leadPt.fxGood{box-shadow:0 0 0 3px #fff,0 0 14px 4px #ffd23f}#leadPt.fxBad{box-shadow:0 0 0 3px #ff4d7a}
+@keyframes ptGood{0%{transform:scale(1.12)}100%{transform:none}}
 #leadPt.fxBad{animation:ptBad .5s ease-out}
 #leadPt.fxBad #leadFx{background:radial-gradient(circle at 50% 40%,rgba(255,40,80,0),rgba(255,40,80,.7));animation:fxFade .6s ease-out forwards}
-@keyframes ptBad{0%{box-shadow:0 0 0 3px #ff4d7a,0 0 26px 10px #ff2a50}20%{transform:translateX(-6px) rotate(-3deg)}40%{transform:translateX(6px) rotate(3deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}100%{box-shadow:0 0 0 2px var(--cyan);transform:none}}
+@keyframes ptBad{0%{transform:none}20%{transform:translateX(-6px) rotate(-3deg)}40%{transform:translateX(6px) rotate(3deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}100%{transform:none}}
 @keyframes fxFade{from{opacity:1}to{opacity:0}}
 #leadPt.m-urge{box-shadow:0 0 0 2px #ff4d7a,0 0 16px #ff4d7a;animation:urge .5s infinite alternate}
 #leadPt.m-cheer img{animation:hop .5s ease-out 3}
@@ -572,6 +603,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 #battle.q4 #qText{top:13px;height:44px}
 #battle.q4 #opts{height:94px;bottom:10px}
 #hintBtn.near~#qText .lv{visibility:hidden}
+/* 2026-12-23 支援說明卡：蓋在「點我！」上面、出現時按鈕先不要晃，字才讀得到；勝負字卡出現時收起提示對話框 */
+.sup:hover,.sup.hint{z-index:12!important}.sup.ok.hint{animation:none;transform:scale(1.16)}.sup .tip{bottom:88px}
+#battle.ended #coachTalk{display:none}
 </style>
 </head>
 <body>
@@ -616,13 +650,13 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   let ti=0,tipT=0;
   function showTip(){const t=TIPS[ti%TIPS.length];ti++;tip.classList.add('fade');setTimeout(()=>{tip.querySelector('.ic').textContent=t[0];tip.querySelector('b').textContent=t[1];tip.querySelector('p').textContent=t[2];tip.classList.remove('fade');},250);}
   showTip();tipT=setInterval(showTip,4200);
-  let shown=0,target=0,ready=false,closed=false;
+  let shown=0,target=0,ready=false,closed=false,slow=false;
   function paint(){
     shown+=(target-shown)*.18;if(target-shown<.3)shown=target;
     const p=Math.round(shown),on=Math.round(shown/100*N);
     cells.forEach((c,i)=>c.classList.toggle('on',i<on));
     drop.style.left=(6+Math.min(on,N-1)/N*(bar.clientWidth-12))+'px';
-    if(!(ready&&p>=100))now.textContent='NOW LOADING… '+p+'%';
+    if(!(ready&&p>=100))now.textContent=slow?'網路比較慢，還在下載… '+p+'%':'NOW LOADING… '+p+'%';
     else if(!now.classList.contains('ready')){now.textContent='LOAD COMPLETE!';now.classList.add('ready');setTimeout(close,Math.max(500,minShow-(performance.now()-t0)));} // 讀完自動進入標題畫面
     if(!closed)requestAnimationFrame(paint);
   }
@@ -631,23 +665,35 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
   const t0=performance.now();
   L.addEventListener('pointerdown',()=>{if(!(ready&&shown>=99.5)){clearInterval(tipT);showTip();tipT=setInterval(showTip,4200);}});
   // 依序下載遊戲程式（最大的是角色圖檔 px_sprites.js），用實際下載的位元組算進度
-  window.BUILD='20261222-quiz2'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
+  window.BUILD='20261223-smooth'; // 每次上傳新版就改這個，也要同時改 version.txt，避免瀏覽器用到舊的程式
   // 自動更新：手機或「加入主畫面」常常留著舊版網頁。開啟時偷偷問一下伺服器最新版本，不一樣就自動重新載入新版
   try{if(location.protocol.startsWith('http'))fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
     if(v&&v!==window.BUILD&&!sessionStorage.getItem('xwb_upd_'+v)){sessionStorage.setItem('xwb_upd_'+v,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v));}}).catch(()=>{});}catch(e){}
   const FILES=[['sprites.js',30],['px_sprites.js',1300],['px_sprites2.js',1300],['portraits.js',3],['pxsets.js',5],['lines.js',7],['words.js',3],['audio.js',6],['game.js',100]];
   const TOTAL=FILES.reduce((a,f)=>a+f[1],0)*1.12;let got=0;
   window.LOADER={progress(p){target=Math.max(target,Math.min(100,p));},ready(){target=100;ready=true;}};
-  function load(i){
-    if(i>=FILES.length){return;}
-    const [f,kb]=FILES[i];const x=new XMLHttpRequest();x.open('GET',f+'?v='+(window.BUILD||''));let last=0;
-    x.onprogress=e=>{const d=(e.loaded/1024)-last;last=e.loaded/1024;got+=Math.min(d,kb);target=Math.max(target,Math.min(95,got/TOTAL*100));};
-    x.onload=()=>{got+=Math.max(0,kb-last);const s=document.createElement('script');s.text=x.responseText+'\n//# sourceURL='+f;document.body.appendChild(s);load(i+1);};
-    x.onerror=()=>{const s=document.createElement('script');s.src=f;s.onload=s.onerror=()=>load(i+1);document.body.appendChild(s);};
+  // 2026-12-23：全部同時下載、照順序執行（原本一個載完才載下一個）；網路斷掉會自動再試
+  const SRC=[],TAG={},web=location.protocol.startsWith('http');let next=0,domOk=false,busy=false;
+  function run(){
+    if(busy||!domOk||next>=FILES.length||SRC[next]==null)return;const i=next++,x=SRC[i],s=document.createElement('script');SRC[i]='';
+    if(x===TAG){busy=true;s.src=FILES[i][0];s.onload=s.onerror=()=>{busy=false;run();};document.body.appendChild(s);return;}
+    s.text=x+'\n//# sourceURL='+FILES[i][0];document.body.appendChild(s);setTimeout(run,0);
+  }
+  // 字型只有遊戲用到的字（見 tools/build_font.js），先抓好，打到一半就不會再下載、重排
+  try{window.FONTS_OK=Promise.all([500,700,900].map(w=>document.fonts.load(w+' 20px "Noto Sans TC"','聖誕英語大亂鬥快贏了Aa1')).concat(document.fonts.load('20px "Lilita One"','Aa1'))).catch(()=>{});}catch(e){}
+  function load(i,n){
+    const [f,kb]=FILES[i];const x=new XMLHttpRequest();x.open('GET',f+'?v='+(window.BUILD||''));let last=0,quit=false,alive=performance.now();
+    const again=()=>{if(quit)return;quit=true;clearInterval(watch);got-=Math.min(last,kb);if(!web){SRC[i]=TAG;run();return;}setTimeout(()=>load(i,n+1),Math.min(4000,600*(n+1)));};
+    const watch=setInterval(()=>{if(performance.now()-alive>20000){try{x.abort();}catch(e){}again();}},2000); // 20 秒完全沒動靜就重抓
+    x.onprogress=e=>{alive=performance.now();const d=(e.loaded/1024)-last;last=e.loaded/1024;got+=Math.min(d,kb);target=Math.max(target,Math.min(95,got/TOTAL*100));};
+    x.onload=()=>{if(quit)return;if(web&&x.status!==200){again();return;}quit=true;clearInterval(watch);got+=Math.max(0,kb-last);SRC[i]=x.responseText;run();};
+    x.onerror=again;
     x.send();
   }
-  window.addEventListener('DOMContentLoaded',()=>load(0));
-  setTimeout(()=>{if(!ready){window.LOADER.ready();}},30000); // 最久 30 秒，不讓讀取畫面卡住
+  FILES.forEach((f,i)=>load(i,0));
+  window.addEventListener('DOMContentLoaded',()=>{domOk=true;run();});
+  // 遊戲還沒載好就不要關掉讀取畫面（網路慢時原本 30 秒會自己關掉，變成按了沒反應的標題）
+  setTimeout(function guard(){if(ready)return;if(window.GAME_OK){window.LOADER.ready();return;}slow=true;setTimeout(guard,1000);},30000);
 })();
 </script>
 <div id="wrap"><div id="stage">
@@ -714,7 +760,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
     <div id="screenFlash"></div><div id="speedFx"></div><div id="bubbles"></div><div id="coachTalk"></div><div id="duelCut"></div><div id="cutIn"></div>
     <div id="dlg"><div class="box"><div class="tx" id="dlgTx"></div></div><div class="pt"><img id="dlgImg"></div><div class="nmtag" id="dlgName"></div></div>
     <div id="supCol"><div id="stars"></div><div id="supBar"></div></div>
-    <div id="quiz">
+    <div id="quiz"><div id="qGlow"></div>
       <div class="ribbon">英文單字挑戰</div>
       <div id="leadPt"><img id="leadImg"><div class="nm" id="leadNm"></div><div id="leadFx"></div></div><button id="hintBtn"><img id="hintImg"><span class="h" id="hintN">求救提示</span></button>
       <div id="qText"></div>
@@ -761,7 +807,6 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 })();
 </script>
 
-<script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
 <script type="module" src="stage3d.mjs"></script>
 <script type="module" src="vfx.mjs"></script>
 <!-- sprites.js / px_sprites.js / portraits.js / pxsets.js / lines.js / words.js / audio.js / game.js 由讀取畫面依序載入 -->
